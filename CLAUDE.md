@@ -1,0 +1,445 @@
+# Moosii — React Native / Expo PoC
+
+> Project context for Claude Code. Read this file fully before generating, refactoring, or reviewing any code in this repo. The directives in this file override any default conventions you would otherwise apply.
+
+---
+
+## 1. Product mission
+
+Moosii is a mobile app for parents of children **aged 0–3**, focused on **preventive health, safety education, and early childhood development**. Content is short, research-backed, social-media-style — lessons are bite-sized visual cards, paired with quizzes and periodic questionnaires. Because safety guidance has real-world consequences, **all safety-sensitive content is human-expert-reviewed before publishing**. AI may draft, humans approve.
+
+The product's central object is the **Master Learning Path (MLP)**: a per-user, pre-computed, ordered queue of "what to do next." The user opens the app and sees the next item — they do not browse a library.
+
+---
+
+## 2. Scope of this repo — "Phase 0" PoC
+
+This repo is a **proof of concept**, not the full app rewrite. Stay inside scope.
+
+**In scope — exactly 3 screens:**
+
+1. **MLP Home View** — reads the top items from the existing `user_mlp` table and renders them as a list.
+2. **Lesson Screen** — renders a lesson's segments (and sub-segments) as bite-sized swipeable/tappable cards.
+3. **Quiz Screen** — presents the lesson's quiz questions (3–6 multiple-choice), submits results back to the backend.
+
+**Out of scope (do not build, do not refactor toward):**
+
+- Onboarding, signup flows, profile editing (beyond what Supabase Auth gives for free).
+- Questionnaires (the data model is here, but the PoC does not render them).
+- The MLP recomputation logic, refresher logic, or track-weighting algorithms — those live in BuildShip and stay there.
+- Admin/content-authoring surfaces.
+- Push notifications, streaks, payments, social/chat features.
+- Any DB schema changes. **The backend is frozen for the PoC.**
+
+If you find yourself reaching for something out of scope, stop and surface it as a question instead.
+
+---
+
+## 3. Tech stack
+
+### Backend (do not modify)
+- **Supabase (Postgres)** — system of record, RLS-enforced.
+- **Supabase Auth** — JWT-based, used directly from the client.
+- **BuildShip** — server-side orchestration: MLP queue computation, LLM content generation, refresher scheduling. The mobile client **reads** the pre-computed `user_mlp` rows; it does not compute the queue.
+
+### Frontend (this repo)
+- **React Native via Expo** (managed workflow) — escapes FlutterFlow's layout/nesting limits.
+- **TypeScript**, strict mode on.
+- **Expo Router** for file-based navigation (preferred). React Navigation only if a specific limitation forces it.
+- **`@supabase/supabase-js`** for data + auth.
+- **TanStack Query (React Query)** for server state. No Redux, no Zustand in the PoC.
+- **`react-native-gesture-handler`** + **`react-native-reanimated`** for the lesson/quiz gesture layer.
+- **Expo SecureStore** as the Supabase auth storage adapter (never AsyncStorage for tokens).
+
+### Auth: email OTP (passwordless)
+
+The PoC uses Supabase Auth email OTP — no passwords, no OAuth, no magic links. This matches
+the auth flow in the existing Moosii FlutterFlow app and works in Expo Go without a
+development build or deep link setup.
+
+**Two-step flow:**
+1. User enters email → `supabase.auth.signInWithOtp({ email })` — Supabase emails a 6-digit
+   code. No `emailRedirectTo`; there is no redirect.
+2. User enters the code → `supabase.auth.verifyOtp({ email, token: code, type: 'email' })` —
+   Supabase validates and signs the user in. `onAuthStateChange` fires with `SIGNED_IN`; the
+   sign-in screen calls `router.replace('/(app)')`.
+
+**iOS autofill:** the code input uses `textContentType="oneTimeCode"`, which prompts iOS to
+offer the code directly from the notification banner. No copy-paste required.
+
+**No deep links, no `auth-callback` route.** `app.json` has `"scheme": "moosii"`, kept for
+future deep-linking features unrelated to auth.
+
+- **Token storage:** `expo-secure-store` adapter for the Supabase client. Never `AsyncStorage`
+  for tokens.
+
+Sign-in calls:
+```ts
+// Step 1 — request code (no emailRedirectTo)
+await supabase.auth.signInWithOtp({ email });
+
+// Step 2 — verify code
+await supabase.auth.verifyOtp({ email, token: code, type: 'email' });
+```
+
+**Supabase project credentials** (PoC, anon-only):
+- URL: `https://szhihepbqzbbmxybluql.supabase.co`
+- Anon key: in `.env.local` as `EXPO_PUBLIC_SUPABASE_ANON_KEY`. The anon key is safe to bundle into the client — RLS is what protects data. **Never** put the service role key, JWT secret, or DB password in this repo.
+
+### Tooling
+- ESLint + Prettier, default Expo config plus `@typescript-eslint/strict`.
+- Supabase types live at `src/types/database.types.ts` — **already generated and committed** (from the May 2026 cluster dump, matches the shape `supabase gen types typescript` would produce). The Supabase client must be instantiated as `createClient<Database>(supabaseUrl, supabaseAnonKey, ...)` so all queries are typed against the real schema. Regenerate from the live DB with:
+  ```bash
+  npx supabase gen types typescript --project-id <project-ref> --schema public > src/types/database.types.ts
+  ```
+  Replace the file wholesale on regeneration; do not hand-edit.
+
+---
+
+## 4. Architectural directives (strict)
+
+These are non-negotiable for this PoC. If a directive blocks you, ask — do not work around it.
+
+### 4.1 Flat component trees
+Do **not** replicate FlutterFlow's wrapper-hell. No deep `<View><View><View>` nesting "just to apply padding." Use Flexbox properties on the parent, not wrapper components. If a component is more than ~3 `<View>` levels deep without a real reason (gesture boundary, scroll boundary, list item), flatten it.
+
+### 4.2 Unified gesture layering (Lesson + Quiz)
+**Do not** stack transparent `Pressable`s on top of a `ScrollView` — that pattern breaks vertical scrolling and is the exact failure mode this rewrite exists to fix.
+
+The correct pattern, per the project blueprint:
+
+- A single `GestureDetector` (from `react-native-gesture-handler`) wraps the content area.
+- The screen is divided into vertical tap zones by **x-coordinate at the gesture-handler level**, not by overlaid views:
+  - **Left 20%** → tap = "previous" navigation.
+  - **Right 20%** → tap = "next" navigation.
+  - **Center 60%** → vertical scroll/pan passes through to the scrollable content.
+- Use `Gesture.Tap()` composed with `Gesture.Native()` (or `simultaneousWithExternalGesture`) so the native scroll gesture is not blocked.
+
+Reference this section before touching the Lesson or Quiz screen.
+
+### 4.3 Data fetching pattern
+- One **custom hook per logical resource**, colocated under `src/hooks/`. Examples: `useMlpQueue()`, `useLesson(id)`, `useLessonQuiz(lessonId)`, `useSubmitQuizAnswer()`.
+- Hooks wrap TanStack Query (`useQuery` / `useMutation`) and return `{ data, isLoading, error, ... }`. Components never call `supabase.from(...)` directly.
+- Query keys are arrays starting with the resource name: `['mlp', userId]`, `['lesson', lessonId]`, `['quiz', lessonId]`.
+- Mutations invalidate the relevant keys on success.
+
+### 4.4 Folder structure (target)
+```
+src/
+  app/                    # Expo Router routes
+    _layout.tsx
+    (auth)/
+      sign-in.tsx
+    (app)/
+      _layout.tsx         # auth gate
+      index.tsx           # MLP Home
+      lesson/[id].tsx
+      quiz/[lessonId].tsx
+  components/
+    mlp/                  # MlpListItem, etc.
+    lesson/               # SegmentCard, GestureLayer
+    quiz/                 # QuestionCard, AnswerOption
+    ui/                   # primitives only — Button, Text, Screen
+  hooks/                  # useMlpQueue, useLesson, useLessonQuiz, useSubmitQuizAnswer
+  lib/
+    supabase.ts           # singleton client, typed with Database
+    queryClient.ts
+  types/
+    database.types.ts     # generated, do not edit by hand
+    domain.ts             # hand-written narrowed types (MlpItem, LessonWithSegments, etc.)
+```
+
+### 4.5 Styling
+- `StyleSheet.create` colocated at the bottom of each component file. No inline style objects except for truly dynamic values.
+- No styling library (NativeWind/Tamagui/styled-components) in the PoC. Keep dependencies minimal.
+
+---
+
+## 5. Database — what you actually need to know
+
+The full schema has ~60 public tables. **For this PoC only the tables below are relevant.** Ignore the rest.
+
+> ⚠️ **Heads-up on legacy/unrelated tables:** The dump contains tables like `profiles` (with `company_name`, `default_currency` IQD/USD) and `user_settings` (with Arabic debtor/creditor labels) that **do not belong to Moosii** — they appear to be from a different app sharing the database. Do not read from or write to those tables. The Moosii user identity comes from `auth.users` (Supabase Auth) and, for app-level user data, the `public."user"` table (quoted because `user` is a reserved word in Postgres).
+
+### 5.1 MLP queue — `public.user_mlp` (the home screen reads this)
+
+Pre-computed by BuildShip. **Read-only from the client.**
+
+| column | type | notes |
+|---|---|---|
+| `user_id` | `uuid` | PK part 1 — matches `auth.uid()` |
+| `item_id` | `uuid` | PK part 2 — FK to `lessons.id` or `questionnaire.id` |
+| `item_type` | `text` | check constraint: `'lesson'` \| `'questionnaire'` |
+| `position` | `integer` | ordering — **sort ascending** |
+| `track_id` | `uuid` | the track this item belongs to |
+| `item_name` | `text` | display title |
+| `item_description` | `text` | short description |
+| `with_quiz` | `boolean` | whether the lesson has an attached quiz |
+| `task_image` | `text` | thumbnail URL |
+| `abbreviated_title` | `text` | short title for tight layouts |
+| `item_priority`, `track_weight`, `track_priority`, `track_name` | various | used by the queue algorithm; client may display `track_name` |
+
+**Note:** There is no `'quiz'` item type. A quiz is part of a lesson — when a user opens a `lesson` MLP item with `with_quiz = true`, the Quiz Screen follows the Lesson Screen.
+
+PK: `(user_id, item_id)`. Query: `select * from user_mlp where user_id = auth.uid() order by position asc limit N`.
+
+### 5.2 Lesson content hierarchy
+
+A lesson is a 3-level structure, but **the user-visible "cards" are sub-segments, not segments**:
+
+```
+lessons
+  └── segments         (logical grouping — currently exactly 1 per lesson)
+        └── sub_segments  ⭐ THE SWIPEABLE CARDS the user actually sees
+```
+
+**Important context (per Idan):** Originally each segment was a single long block of text. The team broke segments into smaller `sub_segments` so the user gets one bite-sized piece at a time. **For MVP there is exactly 1 segment per lesson** — the segment level looks redundant but is preserved deliberately so multiple segments can be added per lesson later without a schema migration. **Do not collapse the schema.** Do not assume there will only ever be one segment.
+
+What this means for the Lesson Screen:
+- Fetch the lesson → its segment(s) → the sub_segments of each.
+- Render **sub_segments as the swipeable/tappable cards**, in order. Each card = one `sub_segment` row (`title`, `content`, `image`).
+- If multiple segments exist (future-proofing), concatenate their sub_segments in `segment.segment_order` then `sub_segment.sequence` order. Today this just produces a flat list of sub_segments.
+
+**`public.lessons`** — top-level lesson record.
+- `id uuid`, `lesson_name text`, `description text`, `image_url text`, `time integer` (minutes).
+- `with_quiz boolean` — does this lesson have an attached quiz? Mirror of the same flag on `user_mlp`.
+- `is_published boolean` — only show `true`.
+- `min_child_age`, `max_child_age` — age gating (months). The MLP already filters by this; the client trusts the queue.
+- `quiz_onboarding_text`, `quiz_onboarding_image` — shown on the interstitial between lesson and quiz.
+- `track_id` — parent track.
+
+**`public.segments`** — logical grouping inside a lesson (currently 1:1 with lessons in MVP).
+- `id uuid`, `lesson_id uuid` → `lessons.id`.
+- `segment_order smallint` — sort ascending if multiple segments exist.
+- `seg_status text` — value is `'pending'` or `'complete'`. **Filter on `seg_status = 'complete'`.**
+- Other fields (`title`, `content`, `image_url`, `video_url`, `takeaway`, `anchor_text`, `ref_link`) exist from the legacy single-block era. The PoC does **not** render these directly — they may be used as section headings or skipped entirely. Confirm with Idan if you want to surface segment-level title/takeaway.
+
+**`public.sub_segments`** — the actual cards.
+- `id uuid`, `seg_id uuid` → `segments.id`.
+- `sequence smallint` — **sort ascending** to get card order.
+- `title text`, `content text`, `image text` (note: column is `image`, not `image_url`).
+
+**Suggested single query for the Lesson Screen** (one round-trip via PostgREST embedding):
+```ts
+supabase
+  .from('lessons')
+  .select(`
+    id, lesson_name, description, with_quiz, quiz_onboarding_text, quiz_onboarding_image,
+    segments:segments!inner(
+      id, segment_order, seg_status,
+      sub_segments:sub_segments(id, title, content, image, sequence)
+    )
+  `)
+  .eq('id', lessonId)
+  .eq('segments.seg_status', 'complete')
+  .order('segment_order', { referencedTable: 'segments', ascending: true })
+  .order('sequence', { referencedTable: 'segments.sub_segments', ascending: true })
+  .single();
+```
+
+Then flatten in the hook:
+```ts
+const cards = data.segments.flatMap(s => s.sub_segments);
+```
+
+### 5.3 Quiz
+
+**`public.quiz_questions`** — questions attached to a lesson.
+- PK is `question_id` (not `id`), `uuid`.
+- `lesson_id uuid` → `lessons.id`. Optional `segment_id uuid` if the question is segment-scoped.
+- `question_text text`, `image_url text`, `question_explanation text` (shown after answering).
+- `type text` — default `'Single Selection'`.
+- `answer_status text` — only show `'approved'`.
+
+**`public.quiz_answers`** — answer choices.
+- `id uuid`, `question_id uuid` → `quiz_questions.question_id`.
+- `answer_text text`, `is_correct boolean`, `response text` (per-answer feedback shown after selection), `score smallint`.
+
+**Fetch quiz query:**
+```ts
+supabase
+  .from('quiz_questions')
+  .select(`
+    question_id, question_text, image_url, question_explanation, type,
+    quiz_answers:quiz_answers(id, answer_text, is_correct, response, score)
+  `)
+  .eq('lesson_id', lessonId)
+  .eq('answer_status', 'approved');
+```
+
+**`public.quiz_user_progress`** — **NOT USED in the PoC.** Per Idan, quiz progress is currently unpersisted. The Quiz Screen grades answers client-side using `quiz_answers.is_correct` and shows the `response` / `question_explanation` feedback — that's it. No write back to the database from the Quiz Screen. When persistence is added later, we'll revisit (the `user_id` column gap surfaced in this dump will need resolving then).
+
+### 5.4 Lesson completion — `public.user_lesson_progress`
+
+The completion flow for the PoC is:
+
+1. User finishes the last sub-segment of a lesson (and, if `with_quiz=true`, completes the quiz).
+2. Client `upsert`s into `user_lesson_progress`:
+   ```ts
+   await supabase
+     .from('user_lesson_progress')
+     .upsert({ user_id, lesson_id, is_completed: true }, { onConflict: 'user_id,lesson_id' });
+   ```
+3. Client invalidates the MLP query: `queryClient.invalidateQueries({ queryKey: ['mlp', userId] })`.
+4. BuildShip-side logic removes the completed item from `user_mlp` and inserts the next uncompleted candidate (the client doesn't see or care how this happens).
+5. The refetched `user_mlp` rows reflect the new top N — completed item gone, next item appears at the bottom.
+
+**Important:** the client only ever writes "completed = true" to `user_lesson_progress`. It does **not** delete from `user_mlp`, does **not** insert into `completed_items`, does **not** compute the next item. All of that is BuildShip's job.
+
+**Out of PoC scope but worth knowing the data supports it:** there's a "completed items" tab planned where users can revisit finished lessons to retake them. The `completed_items` table backs this. Don't build the tab, but don't write to `completed_items` either — BuildShip handles that table.
+
+### 5.5 Aggregate completion log — `public.completed_items`
+A denormalized history table (bigint id, `item_type`, `item_id`, `score`, `with_quiz`, `task_image`, `abbreviated_title`, `item_description`). Likely written by BuildShip, not by the client. Don't write to it from the app.
+
+### 5.6 RLS
+RLS is enabled on every table the client touches: `user_mlp`, `lessons`, `segments`, `quiz_questions`, `quiz_answers`, `quiz_user_progress`, `user_lesson_progress`, `children`, `user_tracks`. The client passes the Supabase JWT; policies enforce `user_id = auth.uid()`. **Never use the service role key in this app.**
+
+---
+
+## 6. Design tokens
+
+The Moosii brand is purple-forward, warm, and slightly editorial — not a generic tech palette. These tokens are the source of truth. Use them via a typed `src/theme/colors.ts` module; never hard-code hex values in components.
+
+### Palette
+
+| Token | Hex | Role |
+|---|---|---|
+| `moosiiPurple` | `#451C46` | **Primary.** Deep brand purple — app bar, primary headers, key text on light backgrounds. |
+| `lavender` | `#BA9ABB` | Primary, light shade. Disabled primary, subtle accents on dark surfaces. |
+| `redOrange` | `#FC570D` | **Secondary / primary CTA.** Use for the most important action on a screen. Use sparingly — its job is to draw the eye. |
+| `coralOrange` | `#F4987D` | Secondary, light shade. Hover/pressed states for red-orange CTAs, soft warm accents. |
+| `neutral` | `#F2F0E8` | **Default screen background.** A warm off-white. **Do not use pure white** — it clashes with the warm palette. |
+| `buddhaGold` | `#BEB400` | Accent base. Decorative only — fails WCAG for text. Never put text on this. |
+| `darkBuddha` | `#6C6228` | Accent dark. Use this for text/icons when you need the buddha gold family. |
+| `lightBuddha` | `#E1D87E` | Accent light. Highlight backgrounds, soft badges. |
+| `paleBuddha` | `#FDF6CD` | Accent very light. Subtle highlight backgrounds, info-panel surfaces. |
+| `mauve` | `#ECB7D9` | Minimal use. Reserve for decorative illustrations and empty-state graphics, not interactive UI. |
+| `error` | `#FF4B33` | Error state only. Visually close to `redOrange` — see disambiguation rule below. |
+
+### Semantic mapping (what to actually reach for in components)
+
+```ts
+// src/theme/colors.ts
+export const palette = {
+  moosiiPurple: '#451C46',
+  lavender: '#BA9ABB',
+  redOrange: '#FC570D',
+  coralOrange: '#F4987D',
+  neutral: '#F2F0E8',
+  buddhaGold: '#BEB400',
+  darkBuddha: '#6C6228',
+  lightBuddha: '#E1D87E',
+  paleBuddha: '#FDF6CD',
+  mauve: '#ECB7D9',
+  error: '#FF4B33',
+} as const;
+
+export const colors = {
+  // Surfaces
+  background: palette.neutral,           // default screen bg — NOT white
+  surface: '#FFFFFF',                    // raised cards on top of neutral bg
+  surfaceMuted: palette.paleBuddha,      // info/highlight panels
+
+  // Text
+  textPrimary: palette.moosiiPurple,     // body + headings on light bg
+  textSecondary: palette.darkBuddha,     // labels, captions, hints
+  textOnDark: palette.neutral,           // text on purple/orange backgrounds
+  textDisabled: palette.lavender,
+
+  // Interactive
+  primary: palette.moosiiPurple,         // app bar, primary surfaces
+  primaryOnDark: palette.lavender,       // accents inside purple surfaces
+  ctaBackground: palette.redOrange,      // primary CTA button
+  ctaPressed: palette.coralOrange,       // pressed/hover state for CTA
+  ctaText: palette.neutral,              // text on CTA button
+
+  // Accent (badges, highlights)
+  accent: palette.darkBuddha,
+  accentBackground: palette.paleBuddha,
+  accentBorder: palette.lightBuddha,
+
+  // Borders
+  border: 'rgba(69, 28, 70, 0.12)',      // moosiiPurple at 12% — soft hairlines
+  borderStrong: palette.lavender,
+
+  // States
+  error: palette.error,
+  errorBackground: 'rgba(255, 75, 51, 0.08)',
+} as const;
+```
+
+### Rules
+
+1. **`background` is `neutral`, not white.** Every `Screen` component sets `backgroundColor: colors.background`.
+2. **One CTA per screen, max.** `colors.ctaBackground` (red-orange) is loud on purpose. If everything is a CTA, nothing is.
+3. **Error ≠ red-orange.** Error red (`#FF4B33`) and the secondary CTA red-orange (`#FC570D`) are visually close. To avoid confusion, error states must always pair the color with at least one other signal: a warning icon, the word "Error", or bold weight. Never communicate error through color alone.
+4. **Never put text on `buddhaGold` (`#BEB400`).** It fails contrast against everything. Decorative use only — bullets, dividers, illustration fills. For text in the gold family, use `darkBuddha`.
+5. **Mauve is for illustration, not UI.** Don't reach for it for buttons, tags, or backgrounds of interactive elements.
+
+### Typography
+
+For the PoC, use the system font stack — no custom font loading. iOS gets SF Pro, Android gets Roboto. Both work fine with this palette and avoid the licensing/loading overhead.
+
+```ts
+// src/theme/typography.ts
+export const typography = {
+  display: { fontSize: 28, fontWeight: '700' as const, lineHeight: 34 },
+  title:   { fontSize: 22, fontWeight: '600' as const, lineHeight: 28 },
+  heading: { fontSize: 17, fontWeight: '600' as const, lineHeight: 22 },
+  body:    { fontSize: 16, fontWeight: '400' as const, lineHeight: 24 },
+  caption: { fontSize: 13, fontWeight: '400' as const, lineHeight: 18 },
+  button:  { fontSize: 16, fontWeight: '600' as const, lineHeight: 20 },
+} as const;
+```
+
+Custom fonts (e.g., a more editorial display face) can be introduced post-PoC via `expo-font`.
+
+### Spacing & radius
+
+```ts
+// src/theme/spacing.ts
+export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
+export const radius  = { sm: 6, md: 10, lg: 16, pill: 999 } as const;
+```
+
+## 7. Conventions
+
+- **TypeScript:** strict, `noUncheckedIndexedAccess: true`, no `any` except at clearly marked SDK boundaries with a TODO.
+- **Naming:** `camelCase` for variables/functions, `PascalCase` for components and types, `SCREAMING_SNAKE` for constants. File names: `kebab-case.tsx` for screens, `PascalCase.tsx` for components.
+- **Imports:** absolute imports from `@/` (configured in `tsconfig.json` + `babel.config.js`). No deep relative `../../../` chains.
+- **Error handling:** every Supabase call checks `error` and throws or surfaces via React Query. No silent failures.
+- **Comments:** explain *why*, not *what*. The code shows what; the comment explains the constraint or business rule.
+- **No console.log in committed code.** Use a tiny `logger` wrapper if needed.
+
+---
+
+## 8. What to do when asked to do something out of scope
+
+If a request would mean:
+- changing the database schema,
+- adding a screen beyond the three listed,
+- introducing a new top-level dependency (state lib, UI lib, navigation lib),
+- replacing Expo Router, BuildShip, or Supabase,
+
+→ **Stop. Ask first.** Surface the tradeoff. Don't silently expand scope.
+
+---
+
+## 9. Open questions for Idan
+
+Known unknowns Claude Code should ask about when they become blockers, not guess at:
+
+1. **MLP page size:** how many items should the home screen pull? (Default to 20 for the PoC unless told otherwise.)
+2. **The Moosii `user` table** (`public."user"`) — is this the canonical app-user profile (vs. the unrelated `profiles` table)? What columns are needed on the home screen?
+3. **Segment-level rendering:** the legacy `segments` table still has `title`/`takeaway`/`anchor_text` fields. For MVP (1 segment per lesson) should the Lesson Screen ignore these and render only sub-segments, or display the segment `title` as a header?
+4. **`with_quiz=true` transition:** when a lesson with a quiz finishes its last sub-segment, does the app auto-advance to the Quiz Screen, or show the `quiz_onboarding_text`/`quiz_onboarding_image` interstitial first? (Best guess: interstitial — those columns exist for a reason.)
+5. **Image hosting:** are `lessons.image_url`, `segments.image_url`, and `sub_segments.image` absolute URLs, or Supabase Storage paths needing `supabase.storage.from(bucket).getPublicUrl(path)`?
+6. **Video in segments:** `segments.video_url` exists. In scope for PoC? If yes, what's the host (Supabase Storage / Mux / Cloudflare Stream / YouTube)?
+
+### Resolved
+- ~~Quiz submission target~~ → quiz progress is unused in the PoC; grade client-side, no write.
+- ~~Segment publish status string~~ → `'complete'` (alternatives: `'pending'`).
+- ~~Why 1 segment per lesson~~ → MVP simplification; schema preserved for future multi-segment lessons.
+- ~~Auth flow~~ → email OTP, two-step (email → 6-digit code). Matches existing Moosii UX. No deep links, no redirect URL, works in Expo Go.
+- ~~Lesson completion flow~~ → client upserts `user_lesson_progress` with `is_completed=true`, invalidates MLP query, BuildShip rotates the queue.
+- ~~MLP rotation behavior~~ → top N, completed items fall off, next uncompleted item surfaces on refetch.

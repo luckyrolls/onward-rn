@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "Moosii",
+    "slug": "moosii-rn",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "moosii",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "cover",
+      "backgroundColor": "#000000"
+    },
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "ios": {
+      "bundleIdentifier": "com.moosii.app",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.moosii.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#000000"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-asset"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
