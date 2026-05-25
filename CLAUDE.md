@@ -181,7 +181,9 @@ Pre-computed by BuildShip. **Read-only from the client.**
 
 **Note:** There is no `'quiz'` item type. A quiz is part of a lesson — when a user opens a `lesson` MLP item with `with_quiz = true`, the Quiz Screen follows the Lesson Screen.
 
-PK: `(user_id, item_id)`. Query: `select * from user_mlp where user_id = auth.uid() order by position asc limit N`.
+PK: `(user_id, item_id)`.
+
+**Do not query `user_mlp` directly for the Upcoming list.** Use the view `public.user_mlp_not_completed` instead (see below).
 
 ### 5.2 Lesson content hierarchy
 
@@ -289,10 +291,25 @@ The completion flow for the PoC is:
 **Out of PoC scope but worth knowing the data supports it:** there's a "completed items" tab planned where users can revisit finished lessons to retake them. The `completed_items` table backs this. Don't build the tab, but don't write to `completed_items` either — BuildShip handles that table.
 
 ### 5.5 Aggregate completion log — `public.completed_items`
-A denormalized history table (bigint id, `item_type`, `item_id`, `score`, `with_quiz`, `task_image`, `abbreviated_title`, `item_description`). Likely written by BuildShip, not by the client. Don't write to it from the app.
+A denormalized history table written by BuildShip — do not write to it from the app. Confirmed columns (from view definition): `id bigint`, `user_id uuid`, `item_id uuid`, `item_type text`, `score`, `with_quiz`, `task_image`, `abbreviated_title`, `item_description`. The `user_id` column exists and is used in joins.
 
-### 5.6 RLS
-RLS is enabled on every table the client touches: `user_mlp`, `lessons`, `segments`, `quiz_questions`, `quiz_answers`, `quiz_user_progress`, `user_lesson_progress`, `children`, `user_tracks`. The client passes the Supabase JWT; policies enforce `user_id = auth.uid()`. **Never use the service role key in this app.**
+### 5.6 Upcoming items view — `public.user_mlp_not_completed`
+Use this view instead of `user_mlp` for the Upcoming list. It performs a server-side LEFT JOIN anti-join between `user_mlp` and `completed_items` on `(user_id, item_id, item_type)`, then limits results using `mlp_limit` from `user_configurations` (a per-user config table), and returns rows ordered by `position`. This is what the existing Moosii app queries.
+
+```ts
+supabase
+  .from('user_mlp_not_completed')
+  .select('item_id, item_type, item_name, item_description, task_image, abbreviated_title, track_name, with_quiz')
+  .eq('user_id', userId)
+```
+
+No `.limit()` or `.order()` needed — the view handles both.
+
+### 5.7 User configuration — `public.user_configurations`
+Contains per-user app settings. Relevant column: `mlp_limit integer` — the maximum number of items shown in the Upcoming queue. The `user_mlp_not_completed` view joins this table automatically, so the client never needs to read `user_configurations` directly.
+
+### 5.8 RLS
+RLS is enabled on every table the client touches: `user_mlp`, `completed_items`, `user_mlp_not_completed`, `lessons`, `segments`, `quiz_questions`, `quiz_answers`, `quiz_user_progress`, `user_lesson_progress`, `children`, `user_tracks`. **Current state: all authenticated users share the same broad policy** — explicit `.eq('user_id', userId)` filters in hooks are load-bearing until per-user policies are added (see section 10 backlog). **Never use the service role key in this app.**
 
 ---
 
@@ -429,7 +446,6 @@ If a request would mean:
 
 Known unknowns Claude Code should ask about when they become blockers, not guess at:
 
-1. **MLP page size:** how many items should the home screen pull? (Default to 20 for the PoC unless told otherwise.)
 2. **The Moosii `user` table** (`public."user"`) — is this the canonical app-user profile (vs. the unrelated `profiles` table)? What columns are needed on the home screen?
 3. **Segment-level rendering:** the legacy `segments` table still has `title`/`takeaway`/`anchor_text` fields. For MVP (1 segment per lesson) should the Lesson Screen ignore these and render only sub-segments, or display the segment `title` as a header?
 4. **`with_quiz=true` transition:** when a lesson with a quiz finishes its last sub-segment, does the app auto-advance to the Quiz Screen, or show the `quiz_onboarding_text`/`quiz_onboarding_image` interstitial first? (Best guess: interstitial — those columns exist for a reason.)
@@ -437,9 +453,51 @@ Known unknowns Claude Code should ask about when they become blockers, not guess
 6. **Video in segments:** `segments.video_url` exists. In scope for PoC? If yes, what's the host (Supabase Storage / Mux / Cloudflare Stream / YouTube)?
 
 ### Resolved
+- ~~MLP page size~~ → per-user `mlp_limit` column in `user_configurations` table; applied server-side by the `user_mlp_not_completed` view. Client never reads this directly.
 - ~~Quiz submission target~~ → quiz progress is unused in the PoC; grade client-side, no write.
 - ~~Segment publish status string~~ → `'complete'` (alternatives: `'pending'`).
 - ~~Why 1 segment per lesson~~ → MVP simplification; schema preserved for future multi-segment lessons.
 - ~~Auth flow~~ → email OTP, two-step (email → 6-digit code). Matches existing Moosii UX. No deep links, no redirect URL, works in Expo Go.
 - ~~Lesson completion flow~~ → client upserts `user_lesson_progress` with `is_completed=true`, invalidates MLP query, BuildShip rotates the queue.
 - ~~MLP rotation behavior~~ → top N, completed items fall off, next uncompleted item surfaces on refetch.
+
+---
+
+## 10. Post-PoC backlog
+
+Items deferred from the PoC that should be addressed before production. Do not implement these during the PoC — record them here and move on.
+
+- **User-specific RLS policies** — currently all authenticated users share the same broad
+  policy. Each table that contains user data (`user_mlp`, `completed_items`, `starred_items`,
+  `user_lesson_progress`, etc.) needs a row-level policy of the form `user_id = auth.uid()`
+  (or `"user id" = auth.uid()` for `starred_items`). Once in place, the explicit
+  `.eq('user_id', userId)` filters in the hooks become redundant and can be removed — though
+  keeping them is harmless and adds query clarity.
+
+- **`completed_items` sort order** — the hook currently sorts by `id DESC` (bigint) as a
+  proxy for recency. Confirm whether a `created_at` timestamp column exists on the table; if
+  so, switch to `.order('created_at', { ascending: false })` for correct chronological order.
+
+- **Image URL format** — unknown whether `lessons.image_url`, `segments.image_url`, and
+  `sub_segments.image` are absolute HTTPS URLs or Supabase Storage bucket paths. If paths,
+  every `<Image source={{ uri: ... }}>` call needs to be wrapped with
+  `supabase.storage.from(bucket).getPublicUrl(path)`. Confirm with Idan before shipping.
+
+- **Video support in segments** — `segments.video_url` column exists but is out of scope for
+  the PoC. Before building, confirm: (a) is this in scope for v1, and (b) what is the video
+  host — Supabase Storage, Mux, Cloudflare Stream, or YouTube? Each requires a different
+  player integration.
+
+- **Notification bell** — `MlpHeader` has a hardcoded `UNREAD_COUNT = 0` and the badge is
+  hidden. Wire to a real unread count once the notifications backend is defined.
+
+- **`completed_items` tab — revisit lesson** — the "completed items" tab is planned to let
+  users retake finished lessons. `ItemCard` currently logs the item id on press. Wire
+  `onPress` to navigate to the Lesson Screen, re-opening the lesson in a retake mode.
+
+- **MLP page size** — home screen currently fetches all `user_mlp` rows. Confirm desired
+  page size with Idan (suggested default: 20) and add `.limit(20)` to `useUpcomingMlp`.
+
+- **`public."user"` profile** — the `user` table has `display_name`, `image_url`, and
+  `moosies` (in-app currency). Surface display name and avatar in `MlpHeader` once the
+  profile data role is confirmed (vs. the unrelated `profiles` table sharing the DB).

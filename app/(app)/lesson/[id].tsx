@@ -1,0 +1,205 @@
+import { useState } from 'react';
+import { View, Text, Pressable, ActivityIndicator, StyleSheet, useWindowDimensions } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { GestureDetector, Gesture } from 'react-native-gesture-handler';
+import Animated, { useSharedValue, withTiming, runOnJS } from 'react-native-reanimated';
+import { ArrowLeft } from 'lucide-react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLesson } from '@/hooks/useLesson';
+import { useCompleteLesson } from '@/hooks/useCompleteLesson';
+import ProgressDots from '@/components/lesson/ProgressDots';
+import ProgressBar from '@/components/lesson/ProgressBar';
+import SubSegmentCard from '@/components/lesson/SubSegmentCard';
+import CompletionCard from '@/components/lesson/CompletionCard';
+import { colors, spacing, typography } from '@/theme';
+
+export default function LessonScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+
+  const { data: lesson, isLoading, error } = useLesson(id ?? '');
+  const { mutate: completeLesson } = useCompleteLesson();
+
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [showCompletion, setShowCompletion] = useState(false);
+  const [completionFired, setCompletionFired] = useState(false);
+
+  const opacity = useSharedValue(1);
+
+  const fadeToIndex = (newIndex: number) => {
+    opacity.value = withTiming(0, { duration: 150 }, (finished) => {
+      'worklet';
+      if (finished) {
+        runOnJS(setCurrentIndex)(newIndex);
+        opacity.value = withTiming(1, { duration: 150 });
+      }
+    });
+  };
+
+  const fadeToCompletion = () => {
+    opacity.value = withTiming(0, { duration: 150 }, (finished) => {
+      'worklet';
+      if (finished) {
+        runOnJS(setShowCompletion)(true);
+        opacity.value = withTiming(1, { duration: 150 });
+      }
+    });
+  };
+
+  const goNext = () => {
+    if (!lesson) return;
+    if (showCompletion) return;
+    if (currentIndex < lesson.cards.length - 1) {
+      fadeToIndex(currentIndex + 1);
+    } else if (!completionFired) {
+      setCompletionFired(true);
+      completeLesson(lesson.id);
+      fadeToCompletion();
+    }
+  };
+
+  const goPrev = () => {
+    if (showCompletion) {
+      opacity.value = withTiming(0, { duration: 150 }, (finished) => {
+        'worklet';
+        if (finished) {
+          runOnJS(setShowCompletion)(false);
+          opacity.value = withTiming(1, { duration: 150 });
+        }
+      });
+      return;
+    }
+    if (currentIndex > 0) {
+      fadeToIndex(currentIndex - 1);
+    }
+  };
+
+  const tapGesture = Gesture.Tap()
+    .runOnJS(true)
+    .onEnd((e) => {
+      if (e.x < width * 0.2) {
+        goPrev();
+      } else if (e.x > width * 0.8) {
+        goNext();
+      }
+    });
+
+  const composed = Gesture.Simultaneous(tapGesture, Gesture.Native());
+
+  const handleContinue = () => {
+    if (!lesson) return;
+    if (lesson.withQuiz && lesson.segmentId) {
+      router.replace(`/(app)/quiz/${lesson.id}?segmentId=${lesson.segmentId}`);
+    } else {
+      router.back();
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <View style={styles.header}>
+          <Pressable hitSlop={12} onPress={() => router.back()}>
+            <ArrowLeft color={colors.textOnDark} size={22} strokeWidth={1.5} />
+          </Pressable>
+        </View>
+        <View style={styles.centered}>
+          <ActivityIndicator color={colors.primary} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error || !lesson) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <View style={styles.header}>
+          <Pressable hitSlop={12} onPress={() => router.back()}>
+            <ArrowLeft color={colors.textOnDark} size={22} strokeWidth={1.5} />
+          </Pressable>
+        </View>
+        <View style={styles.centered}>
+          <Text style={styles.errorText}>Could not load lesson.</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const totalCards = lesson.cards.length;
+  const progress = showCompletion ? 1 : (currentIndex + 1) / totalCards;
+  const currentCard = lesson.cards[currentIndex];
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <View style={styles.header}>
+        <Pressable hitSlop={12} onPress={() => router.back()}>
+          <ArrowLeft color={colors.textOnDark} size={22} strokeWidth={1.5} />
+        </Pressable>
+        <Text style={styles.headerTitle} numberOfLines={1}>
+          {lesson.lessonName}
+        </Text>
+        <View style={styles.headerSpacer} />
+      </View>
+
+      {!showCompletion && (
+        <ProgressDots total={totalCards} current={currentIndex} />
+      )}
+
+      <GestureDetector gesture={composed}>
+        <View style={styles.cardArea}>
+          {showCompletion ? (
+            <Animated.View style={{ opacity }}>
+              <CompletionCard
+                lessonName={lesson.lessonName}
+                withQuiz={lesson.withQuiz}
+                onContinue={handleContinue}
+              />
+            </Animated.View>
+          ) : currentCard !== undefined ? (
+            <SubSegmentCard card={currentCard} opacity={opacity} />
+          ) : null}
+        </View>
+      </GestureDetector>
+
+      <ProgressBar progress={progress} />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+    gap: spacing.md,
+  },
+  headerTitle: {
+    ...typography.heading,
+    color: colors.textOnDark,
+    flex: 1,
+  },
+  headerSpacer: {
+    width: 22,
+  },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  errorText: {
+    ...typography.body,
+    color: colors.textSecondary,
+  },
+  cardArea: {
+    flex: 1,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.lg,
+  },
+});

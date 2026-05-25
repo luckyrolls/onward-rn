@@ -1,0 +1,80 @@
+import { View, Text, Image, Pressable, StyleSheet } from 'react-native';
+import { useRouter } from 'expo-router';
+import type { MlpItem } from '@/types/domain';
+import { colors, typography, spacing, radius } from '@/theme';
+
+interface Props {
+  item: MlpItem;
+}
+
+export default function ItemCard({ item }: Props) {
+  const router = useRouter();
+
+  const handlePress = () => {
+    if (item.itemType === 'lesson') {
+      router.push(`/(app)/lesson/${item.itemId}`);
+    }
+    // questionnaire: no action yet
+  };
+
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+      onPress={handlePress}
+    >
+      {item.taskImage !== null ? (
+        <Image source={{ uri: item.taskImage }} style={styles.thumbnail} />
+      ) : (
+        <View style={[styles.thumbnail, styles.thumbnailPlaceholder]} />
+      )}
+      <View style={styles.content}>
+        <Text style={styles.title} numberOfLines={2}>{item.itemName}</Text>
+        {item.itemDescription !== null && (
+          <Text style={styles.description} numberOfLines={2}>{item.itemDescription}</Text>
+        )}
+        {item.trackName !== null && (
+          <View style={styles.chip}>
+            <Text style={styles.chipText}>{item.trackName}</Text>
+          </View>
+        )}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    marginHorizontal: spacing.xl,
+    marginVertical: spacing.sm,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  cardPressed: { opacity: 0.85 },
+  thumbnail: { width: 88, height: 88 },
+  thumbnailPlaceholder: { backgroundColor: colors.accentBackground },
+  content: {
+    flex: 1,
+    padding: spacing.md,
+    gap: spacing.xs,
+    justifyContent: 'center',
+  },
+  title: { ...typography.heading, color: colors.textPrimary },
+  description: { ...typography.caption, color: colors.textSecondary },
+  chip: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.accentBackground,
+    borderWidth: 1,
+    borderColor: colors.accentBorder,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+  },
+  chipText: { ...typography.caption, color: colors.accent },
+});
