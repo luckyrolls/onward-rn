@@ -19,23 +19,51 @@ export function useUpcomingMlp() {
       const { data, error } = await supabase
         .from('user_mlp_not_completed')
         .select(
-          'item_id, item_type, item_name, item_description, task_image, abbreviated_title, track_name, with_quiz'
+          'item_id, item_type, item_name, with_quiz, task_image, abbreviated_title, track_name'
         )
         .eq('user_id', userId);
 
       if (error) throw error;
 
-      return (data ?? []).map(row => ({
-        id: row.item_id,
-        itemId: row.item_id,
-        itemType: (row.item_type ?? 'lesson') as 'lesson' | 'questionnaire',
-        itemName: row.item_name ?? '',
-        itemDescription: row.item_description ?? null,
-        taskImage: row.task_image ?? null,
-        abbreviatedTitle: row.abbreviated_title ?? null,
-        trackName: row.track_name ?? null,
-        withQuiz: row.with_quiz ?? false,
-      }));
+      const rows = data ?? [];
+
+      // Batch fetch descriptions live from source tables — user_mlp.item_description
+      // can be stale or unpopulated depending on BuildShip's recompute cycle.
+      const lessonIds = rows.flatMap(r => r.item_type === 'lesson' ? [r.item_id] : []);
+      const questionnaireIds = rows.flatMap(r => r.item_type === 'questionnaire' ? [r.item_id] : []);
+
+      const [lessonsResult, questResult] = await Promise.all([
+        lessonIds.length > 0
+          ? supabase.from('lessons').select('id, description').in('id', lessonIds)
+          : { data: [] as { id: string; description: string | null }[], error: null },
+        questionnaireIds.length > 0
+          ? supabase.from('questionnaire').select('id, description').in('id', questionnaireIds)
+          : { data: [] as { id: string; description: string | null }[], error: null },
+      ]);
+
+      const lessonDesc: Record<string, string | null> = {};
+      for (const l of lessonsResult.data ?? []) lessonDesc[l.id] = l.description;
+
+      const questDesc: Record<string, string | null> = {};
+      for (const q of questResult.data ?? []) questDesc[q.id] = q.description;
+
+      return rows.map(row => {
+        const description = row.item_type === 'lesson'
+          ? (lessonDesc[row.item_id] ?? null)
+          : (questDesc[row.item_id] ?? null);
+
+        return {
+          id: row.item_id,
+          itemId: row.item_id,
+          itemType: (row.item_type ?? 'lesson') as 'lesson' | 'questionnaire',
+          itemName: row.item_name ?? '',
+          itemDescription: description,
+          taskImage: row.task_image ?? null,
+          abbreviatedTitle: row.abbreviated_title ?? null,
+          trackName: row.track_name ?? null,
+          withQuiz: row.with_quiz ?? false,
+        };
+      });
     },
   });
 }
