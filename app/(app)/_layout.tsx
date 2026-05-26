@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { Stack } from 'expo-router';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 
 export default function AppLayout() {
-  const router = useRouter();
   const [session, setSession] = useState<Session | null | undefined>(undefined);
 
   useEffect(() => {
@@ -13,11 +12,6 @@ export default function AppLayout() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
     return () => subscription.unsubscribe();
   }, []);
-
-  useEffect(() => {
-    if (session === undefined) return;
-    if (!session) router.replace('/(auth)/sign-in');
-  }, [session, router]);
 
   if (session === undefined) {
     return <View style={styles.loading}><ActivityIndicator /></View>;
