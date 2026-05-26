@@ -30,6 +30,7 @@ export default function AppLayout() {
       <Stack.Screen name="settings" options={{ presentation: 'modal', headerShown: false }} />
       <Stack.Screen name="lesson/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="quiz/[lessonId]" options={{ headerShown: false }} />
+      <Stack.Screen name="questionnaire/[id]" options={{ headerShown: false }} />
     </Stack>
   );
 }

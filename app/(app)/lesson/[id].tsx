@@ -54,7 +54,7 @@ export default function LessonScreen() {
       fadeToIndex(currentIndex + 1);
     } else if (!completionFired) {
       setCompletionFired(true);
-      completeLesson(lesson.id);
+      completeLesson({ lessonId: lesson.id, lessonName: lesson.lessonName, description: lesson.description, withQuiz: lesson.withQuiz });
       fadeToCompletion();
     }
   };

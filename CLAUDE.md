@@ -1,4 +1,4 @@
-# Moosii — React Native / Expo PoC
+# Moosii — React Native / Expo v1 Beta
 
 > Project context for Claude Code. Read this file fully before generating, refactoring, or reviewing any code in this repo. The directives in this file override any default conventions you would otherwise apply.
 
@@ -12,24 +12,24 @@ The product's central object is the **Master Learning Path (MLP)**: a per-user, 
 
 ---
 
-## 2. Scope of this repo — "Phase 0" PoC
+## 2. Scope of this repo — v1 Beta
 
-This repo is a **proof of concept**, not the full app rewrite. Stay inside scope.
+This is the v1 beta of the Moosii React Native app, replacing the FlutterFlow prototype. Stay inside scope.
 
-**In scope — exactly 3 screens:**
+**In scope — 4 screens:**
 
-1. **MLP Home View** — reads the top items from the existing `user_mlp` table and renders them as a list.
-2. **Lesson Screen** — renders a lesson's segments (and sub-segments) as bite-sized swipeable/tappable cards.
-3. **Quiz Screen** — presents the lesson's quiz questions (3–6 multiple-choice), submits results back to the backend.
+1. **MLP Home View** — reads upcoming items from `user_mlp_not_completed` and renders them as a list.
+2. **Lesson Screen** — renders a lesson's sub-segments as bite-sized swipeable/tappable cards.
+3. **Quiz Screen** — presents the lesson's quiz questions (multiple-choice), grades answers client-side.
+4. **Questionnaire Screen** — state machine (onboarding → questions → closing); records answers live, writes track actions on completion, triggers MLP recompute via BuildShip.
 
 **Out of scope (do not build, do not refactor toward):**
 
 - Onboarding, signup flows, profile editing (beyond what Supabase Auth gives for free).
-- Questionnaires (the data model is here, but the PoC does not render them).
 - The MLP recomputation logic, refresher logic, or track-weighting algorithms — those live in BuildShip and stay there.
 - Admin/content-authoring surfaces.
 - Push notifications, streaks, payments, social/chat features.
-- Any DB schema changes. **The backend is frozen for the PoC.**
+- Any DB schema changes. **The backend is frozen for v1.**
 
 If you find yourself reaching for something out of scope, stop and surface it as a question instead.
 
@@ -47,7 +47,7 @@ If you find yourself reaching for something out of scope, stop and surface it as
 - **TypeScript**, strict mode on.
 - **Expo Router** for file-based navigation (preferred). React Navigation only if a specific limitation forces it.
 - **`@supabase/supabase-js`** for data + auth.
-- **TanStack Query (React Query)** for server state. No Redux, no Zustand in the PoC.
+- **TanStack Query (React Query)** for server state. No Redux, no Zustand.
 - **`react-native-gesture-handler`** + **`react-native-reanimated`** for the lesson/quiz gesture layer.
 - **Expo SecureStore** as the Supabase auth storage adapter (never AsyncStorage for tokens).
 
@@ -135,18 +135,23 @@ src/
       index.tsx           # MLP Home
       lesson/[id].tsx
       quiz/[lessonId].tsx
+      questionnaire/[id].tsx
   components/
-    mlp/                  # MlpListItem, etc.
-    lesson/               # SegmentCard, GestureLayer
+    mlp/                  # ItemCard, etc.
+    lesson/               # SubSegmentCard, CompletionCard
     quiz/                 # QuestionCard, AnswerOption
-    ui/                   # primitives only — Button, Text, Screen
-  hooks/                  # useMlpQueue, useLesson, useLessonQuiz, useSubmitQuizAnswer
+    questionnaire/        # QuestionCard, AnswerOption, IntroOutroCard
+    ui/                   # primitives only — Button, ErrorView
+  hooks/                  # useMlpQueue, useLesson, useQuiz, useQuestionnaire, useFinishQuestionnaire, …
   lib/
     supabase.ts           # singleton client, typed with Database
     queryClient.ts
+    orchestration.ts      # triggerMlpRecompute — BuildShip adapter
+    logger.ts             # dev/prod logger, Sentry-compatible
+    errors.ts             # toUserMessage — maps Supabase errors to user-facing strings
   types/
     database.types.ts     # generated, do not edit by hand
-    domain.ts             # hand-written narrowed types (MlpItem, LessonWithSegments, etc.)
+    domain.ts             # hand-written narrowed types (MlpItem, LessonDetail, QuestionnaireWithQuestions, etc.)
 ```
 
 ### 4.5 Styling
@@ -157,7 +162,7 @@ src/
 
 ## 5. Database — what you actually need to know
 
-The full schema has ~60 public tables. **For this PoC only the tables below are relevant.** Ignore the rest.
+The full schema has ~60 public tables. **For v1 only the tables below are relevant.** Ignore the rest.
 
 > ⚠️ **Heads-up on legacy/unrelated tables:** The dump contains tables like `profiles` (with `company_name`, `default_currency` IQD/USD) and `user_settings` (with Arabic debtor/creditor labels) that **do not belong to Moosii** — they appear to be from a different app sharing the database. Do not read from or write to those tables. The Moosii user identity comes from `auth.users` (Supabase Auth) and, for app-level user data, the `public."user"` table (quoted because `user` is a reserved word in Postgres).
 
@@ -291,7 +296,11 @@ The completion flow for the PoC is:
 **Out of PoC scope but worth knowing the data supports it:** there's a "completed items" tab planned where users can revisit finished lessons to retake them. The `completed_items` table backs this. Don't build the tab, but don't write to `completed_items` either — BuildShip handles that table.
 
 ### 5.5 Aggregate completion log — `public.completed_items`
-A denormalized history table written by BuildShip — do not write to it from the app. Confirmed columns (from view definition): `id bigint`, `user_id uuid`, `item_id uuid`, `item_type text`, `score`, `with_quiz`, `task_image`, `abbreviated_title`, `item_description`. The `user_id` column exists and is used in joins.
+A denormalized history table. Confirmed columns: `id bigint`, `user_id uuid`, `item_id uuid`, `item_type text`, `score`, `with_quiz`, `task_image`, `abbreviated_title`, `item_description`.
+
+**Lessons:** the client writes directly on completion (see 5.4). `score = 0` — quiz answers are graded client-side only, no score is persisted.
+**Questionnaires:** the client writes directly on completion (see 5.9). `score = totalScore` for score-based questionnaires (drives `questionnaire_responses_tracks` view), `score = 0` for non-score-based.
+**Note:** `score` is NOT NULL in the DB — always pass an integer, never null.
 
 ### 5.6 Upcoming items view — `public.user_mlp_not_completed`
 Use this view instead of `user_mlp` for the Upcoming list. It performs a server-side LEFT JOIN anti-join between `user_mlp` and `completed_items` on `(user_id, item_id, item_type)`, then limits results using `mlp_limit` from `user_configurations` (a per-user config table), and returns rows ordered by `position`. This is what the existing Moosii app queries.
@@ -308,8 +317,67 @@ No `.limit()` or `.order()` needed — the view handles both.
 ### 5.7 User configuration — `public.user_configurations`
 Contains per-user app settings. Relevant column: `mlp_limit integer` — the maximum number of items shown in the Upcoming queue. The `user_mlp_not_completed` view joins this table automatically, so the client never needs to read `user_configurations` directly.
 
-### 5.8 RLS
-RLS is enabled on every table the client touches: `user_mlp`, `completed_items`, `user_mlp_not_completed`, `lessons`, `segments`, `quiz_questions`, `quiz_answers`, `quiz_user_progress`, `user_lesson_progress`, `children`, `user_tracks`. **Current state: all authenticated users share the same broad policy** — explicit `.eq('user_id', userId)` filters in hooks are load-bearing until per-user policies are added (see section 10 backlog). **Never use the service role key in this app.**
+### 5.9 Questionnaire
+
+#### Content model
+
+**`public.questionnaire`** — root record.
+- `id uuid`, `questionnaire_name text`, `description text`, `onboarding_text text`, `onboarding_image text`.
+- `is_score_based boolean` — if `true`, the user's total answer score determines which tracks are added/removed. If `false`, completing the questionnaire has no track effect.
+- `with_quiz boolean` — reserved for future use; currently unused.
+
+**`public.questionnaire_questions`** — questions shown to the user.
+- PK is `question_id uuid` (not `id`).
+- `questionnaire_id uuid` → `questionnaire.id`.
+- `question_text text`, `image_url text`, `type text`.
+- `answer_status text` — only show `'approved'`.
+- Sort by `created_at ASC` (no explicit sequence column).
+
+**`public.questionnaire_answers`** — answer choices per question.
+- `id uuid`, `question_id uuid` → `questionnaire_questions.question_id`.
+- `answer_text text`, `score integer | null`, `response text | null`.
+
+> **Legacy note:** `questions_legacy` and `answers_legacy` tables exist in the schema as migration artifacts — they are unused. Always query `questionnaire_questions` and `questionnaire_answers`.
+
+#### Per-user write tables
+
+**`public.questionnaire_user_answers`** — one row per answer selected, written live as the user taps each answer (fire-and-forget).
+- Columns: `user_id`, `questionnaire_id`, `question_id`, `answer_id`, `score`.
+
+**`public.user_questionnaire_progress`** — resume state and completion flag.
+- Columns: `user_id`, `questionnaire_id`, `questions_answered integer`, `complete boolean`.
+- Upserted on every Continue tap (`questions_answered` only) and on finish (`complete = true`, `questions_answered = total`).
+- `staleTime: 0` in the hook — always fetch fresh so resume works correctly.
+
+#### Track assignment on completion (score-based only)
+
+**`public.questionnaire_response`** — admin-configured table mapping score ranges to track/tag actions. The client reads this at query time via the view below — never writes to it.
+- `questionnaire_id uuid`, `score_min_range integer`, `score_max_range integer`.
+- `track_id uuid | null`, `tag_id uuid | null` — exactly one is set per row.
+- `add boolean` — `true` = add the track/tag to the user's active set, `false` = remove it.
+
+**`public.questionnaire_responses_tracks`** — a **view** (not a table). Auto-computed by joining `questionnaire_response` with `completed_items` on `questionnaire_id`, filtered to rows where `completed_items.score` falls within the configured range. The client never writes to this view.
+
+```sql
+-- How the view resolves:
+SELECT qr.track_id, qr.add, qr.tag_id, ci.user_id, ci.score, ci.created_at AS action_at
+FROM questionnaire_response qr
+JOIN completed_items ci ON ci.questionnaire_id = qr.questionnaire_id
+WHERE ci.score >= qr.score_min_range AND ci.score <= qr.score_max_range
+```
+
+**What the client actually writes:** `completed_items.score`. Writing the correct total score to `completed_items` is what makes track assignment happen — the view does the rest. No additional insert is required.
+
+#### Questionnaire completion flow (`useFinishQuestionnaire`)
+
+1. **UPSERT** `user_questionnaire_progress` — `complete = true`, `questions_answered = total`. Load-bearing; throw on error.
+2. **Compute `totalScore`** — sum of `score` from selected answers. `null` if `is_score_based = false` (no track effect).
+3. **INSERT** `completed_items` with `score = totalScore` — this is what drives `questionnaire_responses_tracks`. Also ensures the item disappears from the MLP list immediately. Load-bearing; throw on error.
+4. **POST** `triggerMlpRecompute(userId)` — BuildShip reads `user_active_tracks` (derived from `questionnaire_responses_tracks`) and rebuilds `user_mlp`. Best-effort: log and continue on failure.
+5. **invalidateQueries** `['mlp', 'upcoming', userId]` — triggers immediate refetch on the home tab.
+
+### 5.10 RLS
+RLS is enabled on every table the client touches: `user_mlp`, `completed_items`, `user_mlp_not_completed`, `lessons`, `segments`, `quiz_questions`, `quiz_answers`, `quiz_user_progress`, `user_lesson_progress`, `questionnaire`, `questionnaire_questions`, `questionnaire_answers`, `questionnaire_user_answers`, `user_questionnaire_progress`, `questionnaire_response`, `questionnaire_responses_tracks`, `children`, `user_tracks`. **Current state: all authenticated users share the same broad policy** — explicit `.eq('user_id', userId)` filters in hooks are load-bearing until per-user policies are added (see section 10 backlog). **Never use the service role key in this app.**
 
 ---
 
@@ -395,7 +463,7 @@ export const colors = {
 
 ### Typography
 
-For the PoC, use the system font stack — no custom font loading. iOS gets SF Pro, Android gets Roboto. Both work fine with this palette and avoid the licensing/loading overhead.
+Use the system font stack — no custom font loading. iOS gets SF Pro, Android gets Roboto. Both work fine with this palette and avoid the licensing/loading overhead.
 
 ```ts
 // src/theme/typography.ts
@@ -434,7 +502,7 @@ export const radius  = { sm: 6, md: 10, lg: 16, pill: 999 } as const;
 
 If a request would mean:
 - changing the database schema,
-- adding a screen beyond the three listed,
+- adding a screen beyond the four listed,
 - introducing a new top-level dependency (state lib, UI lib, navigation lib),
 - replacing Expo Router, BuildShip, or Supabase,
 
@@ -460,12 +528,18 @@ Known unknowns Claude Code should ask about when they become blockers, not guess
 - ~~Auth flow~~ → email OTP, two-step (email → 6-digit code). Matches existing Moosii UX. No deep links, no redirect URL, works in Expo Go.
 - ~~Lesson completion flow~~ → client upserts `user_lesson_progress` with `is_completed=true`, invalidates MLP query, BuildShip rotates the queue.
 - ~~MLP rotation behavior~~ → top N, completed items fall off, next uncompleted item surfaces on refetch.
+- ~~Questionnaire completion flow~~ → score computed client-side; written to `completed_items.score`; `questionnaire_responses_tracks` is a view that auto-resolves from there. `triggerMlpRecompute` fires BuildShip which reads `user_active_tracks` and rebuilds `user_mlp`. See section 5.9 for full details.
+- ~~Track assignment source~~ → `questionnaire_responses_tracks` is a view joining `questionnaire_response` (admin config) with `completed_items` (user score). Client writes `completed_items.score`; BuildShip reads the view via `user_active_tracks`.
 
 ---
 
-## 10. Post-PoC backlog
+## 10. v1 backlog
 
-Items deferred from the PoC that should be addressed before production. Do not implement these during the PoC — record them here and move on.
+Items deferred that should be addressed before production release. Record here and move on — do not implement without agreement.
+
+- **`questionnaire_user_answers` FK constraints** — `question_id` and `answer_id` columns have FK constraints pointing to `questions_legacy` / `answers_legacy` (migration artifacts). Until corrected to point at `questionnaire_questions` / `questionnaire_answers`, `useRecordAnswer` is a no-op. Fix: drop the old FK constraints and add new ones to the correct tables. Score computation and completion flow are unaffected (client-side).
+
+- **Repeating questionnaires** — `user_mlp_not_completed` anti-joins on `completed_items`, so once a questionnaire is completed it is permanently excluded from the MLP even if BuildShip re-queues it (e.g. a periodic sleep check). BuildShip will need a mechanism to either delete or supersede the old `completed_items` row when scheduling a re-assessment, or the view logic will need a date-window filter. No app change required until BuildShip supports re-assessment scheduling.
 
 - **User-specific RLS policies** — currently all authenticated users share the same broad
   policy. Each table that contains user data (`user_mlp`, `completed_items`, `starred_items`,

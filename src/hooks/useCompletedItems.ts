@@ -15,7 +15,8 @@ export function useCompletedItems() {
 
       const { data, error } = await supabase
         .from('completed_items')
-        .select('id, item_id, item_type, with_quiz, task_image, abbreviated_title, item_description')
+        .select('id, item_id, item_type, item_name, with_quiz, task_image, abbreviated_title, item_description')
+        .eq('user_id', userId)
         .order('id', { ascending: false })
         .limit(50);
 
@@ -25,8 +26,7 @@ export function useCompletedItems() {
         id: String(row.id),
         itemId: row.item_id ?? '',
         itemType: (row.item_type ?? 'lesson') as 'lesson' | 'questionnaire',
-        // completed_items has no item_name; abbreviated_title is the best available display name
-        itemName: row.abbreviated_title ?? 'Lesson',
+        itemName: row.item_name || row.abbreviated_title || 'Lesson',
         itemDescription: row.item_description ?? null,
         taskImage: row.task_image ?? null,
         abbreviatedTitle: row.abbreviated_title ?? null,

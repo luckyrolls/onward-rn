@@ -13,8 +13,9 @@ export default function ItemCard({ item }: Props) {
   const handlePress = () => {
     if (item.itemType === 'lesson') {
       router.push(`/(app)/lesson/${item.itemId}`);
+    } else if (item.itemType === 'questionnaire') {
+      router.push(`/(app)/questionnaire/${item.itemId}`);
     }
-    // questionnaire: no action yet
   };
 
   return (
