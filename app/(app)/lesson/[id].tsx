@@ -7,10 +7,12 @@ import { ArrowLeft } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLesson } from '@/hooks/useLesson';
 import { useCompleteLesson } from '@/hooks/useCompleteLesson';
+import { useFirstTimeFlag } from '@/hooks/useFirstTimeFlag';
 import ProgressDots from '@/components/lesson/ProgressDots';
 import ProgressBar from '@/components/lesson/ProgressBar';
 import SubSegmentCard from '@/components/lesson/SubSegmentCard';
 import CompletionCard from '@/components/lesson/CompletionCard';
+import LessonIntroOverlay from '@/components/lesson/LessonIntroOverlay';
 import { colors, spacing, typography } from '@/theme';
 
 export default function LessonScreen() {
@@ -20,6 +22,7 @@ export default function LessonScreen() {
 
   const { data: lesson, isLoading, error } = useLesson(id ?? '');
   const { mutate: completeLesson } = useCompleteLesson();
+  const { hasSeen: hasSeenIntro, isLoading: introLoading, dismiss: dismissIntro } = useFirstTimeFlag('has_seen_lesson_intro');
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showCompletion, setShowCompletion] = useState(false);
@@ -163,6 +166,10 @@ export default function LessonScreen() {
       </GestureDetector>
 
       <ProgressBar progress={progress} />
+
+      {!introLoading && !hasSeenIntro && (
+        <LessonIntroOverlay visible onDismiss={dismissIntro} />
+      )}
     </SafeAreaView>
   );
 }

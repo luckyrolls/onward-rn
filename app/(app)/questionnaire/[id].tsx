@@ -11,7 +11,9 @@ import { useFinishQuestionnaire } from '@/hooks/useFinishQuestionnaire';
 import { useUserId } from '@/hooks/useUserId';
 import IntroOutroCard from '@/components/questionnaire/IntroOutroCard';
 import QuestionCard from '@/components/questionnaire/QuestionCard';
+import QuestionnaireIntroOverlay from '@/components/questionnaire/QuestionnaireIntroOverlay';
 import ErrorView from '@/components/ui/ErrorView';
+import { useFirstTimeFlag } from '@/hooks/useFirstTimeFlag';
 import { colors, typography, spacing } from '@/theme';
 
 type Phase = 'onboarding' | 'questions' | 'closing';
@@ -24,6 +26,7 @@ export default function QuestionnaireScreen() {
   const { data: questionnaire, isLoading: qLoading, error: qError, userMessage: qMessage, refetch: qRefetch } = useQuestionnaire(id ?? '');
   const { data: progress, isLoading: pLoading } = useQuestionnaireProgress(id ?? '');
 
+  const { hasSeen: hasSeenIntro, isLoading: introLoading, dismiss: dismissIntro } = useFirstTimeFlag('has_seen_questionnaire_intro');
   const { mutate: recordAnswer } = useRecordAnswer();
   const { mutate: updateProgress } = useUpdateQuestionnaireProgress();
   const { mutate: finishQuestionnaire, isPending: isFinishing, error: finishError } = useFinishQuestionnaire();
@@ -187,6 +190,9 @@ export default function QuestionnaireScreen() {
             </View>
           )}
         </>
+      )}
+      {!introLoading && !hasSeenIntro && (
+        <QuestionnaireIntroOverlay visible onDismiss={dismissIntro} />
       )}
     </SafeAreaView>
   );
