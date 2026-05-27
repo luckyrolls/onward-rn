@@ -5,7 +5,10 @@ import { useUserId } from './useUserId';
 export interface UserProfile {
   id: string;
   displayName: string | null;
+  lastName: string | null;
+  email: string | null;
   gender: string | null;
+  birthDate: string | null;
   parentingStatus: string | null;
   financials: string | null;
   onboardingComplete: boolean;
@@ -23,7 +26,7 @@ export function useUserProfile() {
 
       const { data, error } = await (supabase
         .from('user')
-        .select('id, display_name, gender, parenting_status, financials, onboarding_complete')
+        .select('id, display_name, name, email, gender, birth_date, parenting_status, financials, onboarding_complete')
         .eq('id', userId)
         .single() as any);
 
@@ -33,7 +36,10 @@ export function useUserProfile() {
       return {
         id: data.id,
         displayName: data.display_name ?? null,
+        lastName: data.name ?? null,
+        email: data.email ?? null,
         gender: data.gender ?? null,
+        birthDate: data.birth_date ?? null,
         parentingStatus: data.parenting_status ?? null,
         financials: data.financials ?? null,
         onboardingComplete: data.onboarding_complete ?? true,

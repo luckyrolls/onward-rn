@@ -1,26 +1,23 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { View, Text, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import type { User } from '@supabase/supabase-js';
+import { ChevronRight } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
 import { queryClient } from '@/lib/queryClient';
+import { useUserProfile } from '@/hooks/useUserProfile';
 import { colors, typography, spacing, radius } from '@/theme';
 
 export default function Settings() {
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
+  const { data: profile } = useUserProfile();
   const [signingOut, setSigningOut] = useState(false);
-
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setUser(data.user));
-  }, []);
 
   async function handleSignOut() {
     setSigningOut(true);
     await supabase.auth.signOut();
     queryClient.clear();
-    router.replace('/(auth)/sign-in');
+    router.replace('/(onboarding)' as any);
   }
 
   return (
@@ -31,11 +28,38 @@ export default function Settings() {
           <Text style={styles.closeText}>Close</Text>
         </Pressable>
       </View>
+
       <View style={styles.body}>
-        <View style={styles.row}>
-          <Text style={styles.rowLabel}>Signed in as</Text>
-          <Text style={styles.rowValue}>{user?.email ?? '—'}</Text>
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>Account</Text>
+          <Pressable style={styles.menuRow} onPress={() => router.push('/(app)/profile' as any)}>
+            <View style={styles.menuRowContent}>
+              <Text style={styles.menuRowTitle}>About me</Text>
+              <Text style={styles.menuRowSub}>
+                {profile?.displayName ?? profile?.email ?? '—'}
+              </Text>
+            </View>
+            <ChevronRight size={18} color={colors.textDisabled} />
+          </Pressable>
+          <Pressable style={styles.menuRow} onPress={() => router.push('/(app)/children' as any)}>
+            <View style={styles.menuRowContent}>
+              <Text style={styles.menuRowTitle}>Children</Text>
+              <Text style={styles.menuRowSub}>Add or update your children's info</Text>
+            </View>
+            <ChevronRight size={18} color={colors.textDisabled} />
+          </Pressable>
         </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>Session</Text>
+          <View style={styles.menuRow}>
+            <View style={styles.menuRowContent}>
+              <Text style={styles.menuRowTitle}>Signed in as</Text>
+              <Text style={styles.menuRowSub}>{profile?.email ?? '—'}</Text>
+            </View>
+          </View>
+        </View>
+
         <Pressable
           style={[styles.signOutButton, signingOut && styles.buttonDisabled]}
           onPress={handleSignOut}
@@ -65,9 +89,26 @@ const styles = StyleSheet.create({
   title: { ...typography.title, color: colors.textPrimary },
   closeText: { ...typography.body, color: colors.primary },
   body: { padding: spacing.xl, gap: spacing.xl },
-  row: { gap: spacing.xs },
-  rowLabel: { ...typography.caption, color: colors.textSecondary },
-  rowValue: { ...typography.body, color: colors.textPrimary },
+  section: { gap: spacing.sm },
+  sectionLabel: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  menuRowContent: { flex: 1, gap: 2 },
+  menuRowTitle: { ...typography.body, color: colors.textPrimary },
+  menuRowSub: { ...typography.caption, color: colors.textSecondary },
   signOutButton: {
     backgroundColor: colors.ctaBackground,
     borderRadius: radius.md,

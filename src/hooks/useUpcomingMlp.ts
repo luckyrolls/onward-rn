@@ -9,7 +9,7 @@ export function useUpcomingMlp() {
   return useQuery({
     queryKey: ['mlp', 'upcoming', userId],
     enabled: !!userId,
-    staleTime: 5 * 60_000,
+    staleTime: 30_000,
     queryFn: async (): Promise<MlpItem[]> => {
       if (!userId) return [];
 

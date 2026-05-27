@@ -1,10 +1,10 @@
-import { FlatList, View, Text, ActivityIndicator, StyleSheet } from 'react-native';
+import { FlatList, View, Text, ActivityIndicator, RefreshControl, StyleSheet } from 'react-native';
 import { useUpcomingMlp } from '@/hooks/useUpcomingMlp';
 import ItemCard from './ItemCard';
 import { colors, typography, spacing } from '@/theme';
 
 export default function UpcomingList() {
-  const { data, isLoading, error } = useUpcomingMlp();
+  const { data, isLoading, error, refetch, isFetching } = useUpcomingMlp();
 
   if (isLoading) {
     return <View style={styles.center}><ActivityIndicator color={colors.primary} /></View>;
@@ -25,6 +25,13 @@ export default function UpcomingList() {
       data={data ?? []}
       keyExtractor={item => item.itemId}
       renderItem={({ item }) => <ItemCard item={item} />}
+      refreshControl={
+        <RefreshControl
+          refreshing={isFetching && !isLoading}
+          onRefresh={refetch}
+          tintColor={colors.primary}
+        />
+      }
       ListEmptyComponent={
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyText}>

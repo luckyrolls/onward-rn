@@ -27,7 +27,7 @@ export default function WelcomeScreen() {
           <Pressable style={styles.primaryButton} onPress={() => router.push('/(onboarding)/problem')}>
             <Text style={styles.primaryButtonText}>Get started</Text>
           </Pressable>
-          <Pressable onPress={() => router.push('/(auth)/sign-in')}>
+          <Pressable onPress={() => router.push('/(onboarding)/verify')}>
             <Text style={styles.signInLink}>Already have an account? Sign in</Text>
           </Pressable>
         </View>

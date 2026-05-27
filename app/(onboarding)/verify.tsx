@@ -62,25 +62,68 @@ export default function VerifyScreen() {
     // Warm the userId cache so info-screen mutations get the real userId immediately
     queryClient.setQueryData(['auth', 'userId'], userId);
 
-    // Ensure a user row exists — new signups need one created; existing users keep theirs.
-    // onboarding_complete defaults to false so returning users who never finished are caught.
-    const { error: upsertError } = await (supabase
-      .from('user')
-      .upsert(
-        {
-          id: userId,
-          daily_reminder_time: '09:00',
-          onboarding_complete: false,
-        } as any,
-        { onConflict: 'id', ignoreDuplicates: true }
-      ) as any);
+    // Only create a user row if one doesn't already exist.
+    // Check by id first (same auth user re-verifying), then by email (duplicate auth account).
+    // The old upsert({ onConflict: 'id' }) silently inserted duplicates because id had no
+    // unique constraint — this explicit check-then-insert replaces it.
+    const verifiedEmail = data.session?.user.email ?? email;
 
-    if (upsertError) {
-      // Non-fatal — log and continue; the user row may already exist
-      logger.captureException(upsertError, { userId, context: 'onboarding-upsert' });
+    const { data: existingById } = await (supabase
+      .from('user')
+      .select('id')
+      .eq('id', userId)
+      .maybeSingle() as any);
+
+    if (!existingById) {
+      const { data: existingByEmail } = await (supabase
+        .from('user')
+        .select('id')
+        .eq('email', verifiedEmail)
+        .maybeSingle() as any);
+
+      if (existingByEmail) {
+        // Email already exists under a different auth ID — duplicate account. Log and continue.
+        logger.captureException(
+          new Error('Duplicate auth account detected'),
+          { userId, email: verifiedEmail, existingId: existingByEmail.id, context: 'onboarding-insert' }
+        );
+      } else {
+        const { error: insertError } = await (supabase
+          .from('user')
+          .insert({
+            id: userId,
+            email: verifiedEmail,
+            daily_reminder_time: '09:00',
+            onboarding_complete: false,
+          } as any) as any);
+
+        if (insertError) {
+          logger.captureException(insertError, { userId, context: 'onboarding-insert' });
+          setLoading(false);
+          setError('Failed to create your account. Please try again.');
+          return;
+        }
+
+        const { error: configError } = await supabase
+          .from('user_configurations')
+          .insert({
+            user_id: userId,
+            mlp_limit: 20,
+            daily_limit: 20,
+            moosi_to_add: 0,
+            monthly_fee: 0,
+            yearly_fee: 0,
+            free_trial_days: 30,
+          });
+
+        if (configError) {
+          logger.captureException(configError, { userId, context: 'onboarding-config-insert' });
+        }
+      }
     }
 
     setLoading(false);
+    logger.debug('[verify] attempting router.replace to info/name');
     router.replace('/(onboarding)/info/name' as any);
   }
 
@@ -244,4 +287,5 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textDecorationLine: 'underline',
   },
+
 });

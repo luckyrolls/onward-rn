@@ -12,12 +12,16 @@ export function useCompleteOnboarding() {
     mutationFn: async () => {
       if (!userId) throw new Error('Not authenticated');
 
-      const { error } = await (supabase
+      const { data: updated, error } = await (supabase
         .from('user')
         .update({ onboarding_complete: true } as any)
-        .eq('id', userId) as any);
+        .eq('id', userId)
+        .select('id') as any);
 
       if (error) throw error;
+      if (!updated || updated.length === 0) {
+        throw new Error(`completeOnboarding matched no rows for user ${userId} — check RLS`);
+      }
 
       // Best-effort — trigger BuildShip to compute the initial MLP for this user
       try {
