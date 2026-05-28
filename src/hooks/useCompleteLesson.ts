@@ -64,6 +64,7 @@ export function useCompleteLesson() {
     onSuccess: ({ wasAlreadyCompleted }, variables) => {
       queryClient.invalidateQueries({ queryKey: ['mlp', 'upcoming', userId] });
       queryClient.invalidateQueries({ queryKey: ['completed', userId] });
+      queryClient.invalidateQueries({ queryKey: ['streak', userId] });
       // Award Moosies on first completion only — covers both quiz and non-quiz lessons
       if (!wasAlreadyCompleted && variables.points > 0) {
         awardMoosies(variables.points);
