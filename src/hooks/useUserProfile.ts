@@ -12,6 +12,7 @@ export interface UserProfile {
   parentingStatus: string | null;
   financials: string | null;
   onboardingComplete: boolean;
+  moosies: number;
 }
 
 export function useUserProfile() {
@@ -26,7 +27,7 @@ export function useUserProfile() {
 
       const { data, error } = await (supabase
         .from('user')
-        .select('id, display_name, name, email, gender, birth_date, parenting_status, financials, onboarding_complete')
+        .select('id, display_name, name, email, gender, birth_date, parenting_status, financials, onboarding_complete, moosies')
         .eq('id', userId)
         .single() as any);
 
@@ -43,6 +44,7 @@ export function useUserProfile() {
         parentingStatus: data.parenting_status ?? null,
         financials: data.financials ?? null,
         onboardingComplete: data.onboarding_complete ?? true,
+        moosies: data.moosies ?? 0,
       };
     },
   });

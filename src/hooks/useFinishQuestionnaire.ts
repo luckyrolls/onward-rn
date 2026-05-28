@@ -23,6 +23,15 @@ export function useFinishQuestionnaire() {
     mutationFn: async (input: FinishInput) => {
       if (!userId) throw new Error('Not authenticated');
 
+      // Check first-time completion before upserting so we don't double-award Moosies on retakes
+      const { data: existingProgress } = await supabase
+        .from('user_questionnaire_progress')
+        .select('complete')
+        .eq('user_id', userId)
+        .eq('questionnaire_id', input.questionnaireId)
+        .maybeSingle();
+      const wasAlreadyCompleted = existingProgress?.complete === true;
+
       // Step 1: UPSERT user_questionnaire_progress — load-bearing
       const { error: progressError } = await supabase
         .from('user_questionnaire_progress')
@@ -66,9 +75,9 @@ export function useFinishQuestionnaire() {
         });
       if (completedError) throw completedError;
 
-      // Step 4: Award Moosies — best-effort
+      // Step 4: Award Moosies — best-effort, first completion only
       const points = input.questionnaire.points ?? 0;
-      if (points > 0) {
+      if (!wasAlreadyCompleted && points > 0) {
         try {
           const { data: userData } = await (supabase
             .from('user')

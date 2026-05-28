@@ -21,6 +21,15 @@ export function useCompleteLesson() {
     mutationFn: async ({ lessonId, lessonName, description, withQuiz }: CompleteLessonInput) => {
       if (!userId) throw new Error('Not authenticated');
 
+      // Check first-time completion before upserting so we don't double-award Moosies on retakes
+      const { data: existing } = await supabase
+        .from('user_lesson_progress')
+        .select('is_completed')
+        .eq('user_id', userId)
+        .eq('lesson_id', lessonId)
+        .maybeSingle();
+      const wasAlreadyCompleted = existing?.is_completed === true;
+
       const { error: progressError } = await supabase
         .from('user_lesson_progress')
         .upsert(
@@ -29,27 +38,30 @@ export function useCompleteLesson() {
         );
       if (progressError) throw progressError;
 
-      const { error: completedError } = await supabase
-        .from('completed_items')
-        .insert({
-          user_id: userId,
-          item_id: lessonId,
-          item_type: 'lesson',
-          lesson_id: lessonId,
-          questionnaire_id: null,
-          item_name: lessonName,
-          item_description: description ?? '',
-          with_quiz: withQuiz,
-          score: 0,
-        });
-      if (completedError) throw completedError;
+      if (!wasAlreadyCompleted) {
+        const { error: completedError } = await supabase
+          .from('completed_items')
+          .insert({
+            user_id: userId,
+            item_id: lessonId,
+            item_type: 'lesson',
+            lesson_id: lessonId,
+            questionnaire_id: null,
+            item_name: lessonName,
+            item_description: description ?? '',
+            with_quiz: withQuiz,
+            score: 0,
+          });
+        if (completedError) throw completedError;
+      }
 
+      return { wasAlreadyCompleted };
     },
-    onSuccess: (_, variables) => {
+    onSuccess: ({ wasAlreadyCompleted }, variables) => {
       queryClient.invalidateQueries({ queryKey: ['mlp', 'upcoming', userId] });
       queryClient.invalidateQueries({ queryKey: ['completed', userId] });
-      // Only award Moosies here for no-quiz lessons; quiz lessons award after quiz completes
-      if (!variables.withQuiz && variables.points > 0) {
+      // Award Moosies on first completion only — covers both quiz and non-quiz lessons
+      if (!wasAlreadyCompleted && variables.points > 0) {
         awardMoosies(variables.points);
       }
     },
