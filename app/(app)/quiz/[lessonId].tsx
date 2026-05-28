@@ -6,8 +6,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuiz } from '@/hooks/useQuiz';
 import { useLesson } from '@/hooks/useLesson';
 import { useCompleteLesson } from '@/hooks/useCompleteLesson';
+import { useUserProfile } from '@/hooks/useUserProfile';
 import AnswerOption from '@/components/quiz/AnswerOption';
 import ProgressBar from '@/components/lesson/ProgressBar';
+import QuizCompletionOverlay from '@/components/quiz/QuizCompletionOverlay';
 import { colors, typography, spacing } from '@/theme';
 
 export default function QuizScreen() {
@@ -17,9 +19,12 @@ export default function QuizScreen() {
   const { data: questions, isLoading, error } = useQuiz(segmentId ?? '');
   const { data: lesson } = useLesson(lessonId ?? ''); // cache hit — already loaded by lesson screen
   const { mutate: completeLesson } = useCompleteLesson();
+  const { data: profile } = useUserProfile();
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showCompletion, setShowCompletion] = useState(false);
+  const [pointsEarned, setPointsEarned] = useState(0);
 
   const question = questions?.[currentIndex];
   const isAnswered = selectedId !== null;
@@ -34,15 +39,22 @@ export default function QuizScreen() {
   const handleNext = () => {
     if (isLast) {
       if (lesson) {
-        completeLesson({
-          lessonId: lesson.id,
-          lessonName: lesson.lessonName,
-          description: lesson.description,
-          withQuiz: true,
-          points: lesson.points,
-        });
+        completeLesson(
+          {
+            lessonId: lesson.id,
+            lessonName: lesson.lessonName,
+            description: lesson.description,
+            withQuiz: true,
+            points: lesson.points,
+          },
+          {
+            onSuccess: ({ wasAlreadyCompleted }) => {
+              setPointsEarned(wasAlreadyCompleted ? 0 : lesson.points);
+            },
+          }
+        );
       }
-      router.back();
+      setShowCompletion(true);
     } else {
       setSelectedId(null);
       setCurrentIndex(i => i + 1);
@@ -151,6 +163,13 @@ export default function QuizScreen() {
           </Pressable>
         </View>
       )}
+
+      <QuizCompletionOverlay
+        visible={showCompletion}
+        pointsEarned={pointsEarned}
+        totalMoosies={profile?.moosies ?? 0}
+        onContinue={() => router.back()}
+      />
     </SafeAreaView>
   );
 }

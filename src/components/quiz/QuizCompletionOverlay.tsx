@@ -1,0 +1,127 @@
+import { View, Text, Image, Pressable, Modal, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { colors, typography, spacing, radius } from '@/theme';
+
+interface Props {
+  visible: boolean;
+  pointsEarned: number;
+  totalMoosies: number;
+  onContinue: () => void;
+}
+
+export default function QuizCompletionOverlay({ visible, pointsEarned, totalMoosies, onContinue }: Props) {
+  return (
+    <Modal visible={visible} animationType="fade" statusBarTranslucent>
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+        <View style={styles.content}>
+          <Image
+            source={require('../../../assets/icon-cream.png')}
+            style={styles.logo}
+            resizeMode="contain"
+          />
+
+          <Text style={styles.heading}>Lesson complete!</Text>
+
+          {pointsEarned > 0 && (
+            <View style={styles.earnedBlock}>
+              <Text style={styles.earnedPoints}>+{pointsEarned}</Text>
+              <Text style={styles.earnedLabel}>Moosies earned</Text>
+            </View>
+          )}
+
+          <View style={styles.totalCard}>
+            <Text style={styles.totalLabel}>Your total</Text>
+            <Text style={styles.totalCount}>{totalMoosies.toLocaleString()}</Text>
+            <Text style={styles.totalSub}>{totalMoosies === 1 ? 'Moosie' : 'Moosies'}</Text>
+          </View>
+        </View>
+
+        <View style={styles.footer}>
+          <Pressable
+            style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+            onPress={onContinue}
+          >
+            <Text style={styles.buttonText}>Continue</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.primary,
+  },
+  content: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xl,
+    gap: spacing.xl,
+  },
+  logo: {
+    width: 72,
+    height: 72,
+  },
+  heading: {
+    ...typography.title,
+    color: colors.textOnDark,
+    textAlign: 'center',
+  },
+  earnedBlock: {
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  earnedPoints: {
+    fontSize: 64,
+    fontWeight: '700',
+    color: colors.ctaBackground,
+    lineHeight: 72,
+  },
+  earnedLabel: {
+    ...typography.body,
+    color: colors.primaryOnDark,
+  },
+  totalCard: {
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderRadius: radius.lg,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.xxl,
+    alignItems: 'center',
+    gap: spacing.xs,
+    width: '100%',
+  },
+  totalLabel: {
+    ...typography.caption,
+    color: colors.primaryOnDark,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  },
+  totalCount: {
+    ...typography.display,
+    color: colors.textOnDark,
+  },
+  totalSub: {
+    ...typography.body,
+    color: colors.primaryOnDark,
+  },
+  footer: {
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.xl,
+  },
+  button: {
+    backgroundColor: colors.ctaBackground,
+    borderRadius: radius.pill,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+  },
+  buttonPressed: {
+    backgroundColor: colors.ctaPressed,
+  },
+  buttonText: {
+    ...typography.button,
+    color: colors.ctaText,
+  },
+});
