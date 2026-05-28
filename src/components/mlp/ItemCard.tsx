@@ -2,12 +2,14 @@ import { View, Text, Image, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { MlpItem } from '@/types/domain';
 import { colors, typography, spacing, radius } from '@/theme';
+import TopicChip from './TopicChip';
 
 interface Props {
   item: MlpItem;
+  variant?: 'thumbnail' | 'chip';
 }
 
-export default function ItemCard({ item }: Props) {
+export default function ItemCard({ item, variant = 'thumbnail' }: Props) {
   const router = useRouter();
 
   const handlePress = () => {
@@ -23,22 +25,34 @@ export default function ItemCard({ item }: Props) {
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
       onPress={handlePress}
     >
-      {item.taskImage !== null ? (
-        <Image source={{ uri: item.taskImage }} style={styles.thumbnail} />
+      {variant === 'chip' ? (
+        <View style={styles.chipContent}>
+          <TopicChip label={item.topicLabel} color={item.topicColor} />
+          <Text style={styles.title} numberOfLines={2}>{item.itemName}</Text>
+          {item.itemDescription !== null && (
+            <Text style={styles.description} numberOfLines={2}>{item.itemDescription}</Text>
+          )}
+        </View>
       ) : (
-        <View style={[styles.thumbnail, styles.thumbnailPlaceholder]} />
-      )}
-      <View style={styles.content}>
-        <Text style={styles.title} numberOfLines={2}>{item.itemName}</Text>
-        {item.itemDescription !== null && (
-          <Text style={styles.description} numberOfLines={2}>{item.itemDescription}</Text>
-        )}
-        {item.trackName !== null && (
-          <View style={styles.chip}>
-            <Text style={styles.chipText}>{item.trackName}</Text>
+        <>
+          {item.taskImage !== null ? (
+            <Image source={{ uri: item.taskImage }} style={styles.thumbnail} />
+          ) : (
+            <View style={[styles.thumbnail, styles.thumbnailPlaceholder]} />
+          )}
+          <View style={styles.content}>
+            <Text style={styles.title} numberOfLines={2}>{item.itemName}</Text>
+            {item.itemDescription !== null && (
+              <Text style={styles.description} numberOfLines={2}>{item.itemDescription}</Text>
+            )}
+            {item.trackName !== null && (
+              <View style={styles.trackChip}>
+                <Text style={styles.trackChipText}>{item.trackName}</Text>
+              </View>
+            )}
           </View>
-        )}
-      </View>
+        </>
+      )}
     </Pressable>
   );
 }
@@ -66,9 +80,14 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     justifyContent: 'center',
   },
+  chipContent: {
+    flex: 1,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
   title: { ...typography.heading, color: colors.textPrimary },
   description: { ...typography.caption, color: colors.textSecondary },
-  chip: {
+  trackChip: {
     alignSelf: 'flex-start',
     backgroundColor: colors.accentBackground,
     borderWidth: 1,
@@ -77,5 +96,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,
   },
-  chipText: { ...typography.caption, color: colors.accent },
+  trackChipText: { ...typography.caption, color: colors.accent },
 });

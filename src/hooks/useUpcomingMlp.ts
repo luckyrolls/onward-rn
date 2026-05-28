@@ -16,16 +16,28 @@ export function useUpcomingMlp() {
       // user_mlp_not_completed is a server-side view that anti-joins user_mlp against
       // completed_items (on user_id + item_id + item_type), applies the per-user mlp_limit
       // from user_configurations, and orders by position. Simpler and correct vs. two queries.
-      const { data, error } = await supabase
+      type MlpRow = {
+        item_id: string;
+        item_type: string | null;
+        item_name: string | null;
+        with_quiz: boolean | null;
+        task_image: string | null;
+        abbreviated_title: string | null;
+        track_name: string | null;
+        topic_label: string | null;
+        topic_color: string | null;
+      };
+
+      const { data, error } = await (supabase
         .from('user_mlp_not_completed')
         .select(
-          'item_id, item_type, item_name, with_quiz, task_image, abbreviated_title, track_name'
+          'item_id, item_type, item_name, with_quiz, task_image, abbreviated_title, track_name, topic_label, topic_color'
         )
-        .eq('user_id', userId);
+        .eq('user_id', userId) as unknown as Promise<{ data: MlpRow[] | null; error: unknown }>);
 
       if (error) throw error;
 
-      const rows = data ?? [];
+      const rows: MlpRow[] = data ?? [];
 
       // Batch fetch descriptions live from source tables — user_mlp.item_description
       // can be stale or unpopulated depending on BuildShip's recompute cycle.
@@ -62,6 +74,8 @@ export function useUpcomingMlp() {
           abbreviatedTitle: row.abbreviated_title ?? null,
           trackName: row.track_name ?? null,
           withQuiz: row.with_quiz ?? false,
+          topicLabel: row.topic_label ?? null,
+          topicColor: row.topic_color ?? null,
         };
       });
     },

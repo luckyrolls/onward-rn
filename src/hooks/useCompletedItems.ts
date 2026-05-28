@@ -61,6 +61,8 @@ export function useCompletedItems() {
           abbreviatedTitle: row.abbreviated_title ?? null,
           trackName: null,
           withQuiz: row.with_quiz ?? false,
+          topicLabel: null,
+          topicColor: null,
         };
       });
     },

@@ -8,6 +8,8 @@ export interface MlpItem {
   abbreviatedTitle: string | null;
   trackName: string | null;
   withQuiz: boolean;
+  topicLabel: string | null;
+  topicColor: string | null;
 }
 
 export interface SubSegment {

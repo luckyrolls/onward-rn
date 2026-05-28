@@ -24,7 +24,7 @@ export default function UpcomingList() {
       contentContainerStyle={styles.content}
       data={data ?? []}
       keyExtractor={item => item.itemId}
-      renderItem={({ item }) => <ItemCard item={item} />}
+      renderItem={({ item }) => <ItemCard item={item} variant="chip" />}
       refreshControl={
         <RefreshControl
           refreshing={isFetching && !isLoading}

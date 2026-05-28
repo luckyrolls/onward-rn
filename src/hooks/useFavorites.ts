@@ -42,6 +42,8 @@ export function useFavorites() {
           abbreviatedTitle: null,
           trackName: null,
           withQuiz: lesson?.with_quiz ?? false,
+          topicLabel: null,
+          topicColor: null,
         };
       });
     },
