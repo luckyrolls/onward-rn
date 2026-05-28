@@ -66,7 +66,26 @@ export function useFinishQuestionnaire() {
         });
       if (completedError) throw completedError;
 
-      // Step 4: triggerMlpRecompute — best-effort
+      // Step 4: Award Moosies — best-effort
+      const points = input.questionnaire.points ?? 0;
+      if (points > 0) {
+        try {
+          const { data: userData } = await (supabase
+            .from('user')
+            .select('moosies')
+            .eq('id', userId)
+            .single() as any);
+          await (supabase
+            .from('user')
+            .update({ moosies: (userData?.moosies ?? 0) + points } as any)
+            .eq('id', userId) as any);
+          queryClient.invalidateQueries({ queryKey: ['userProfile', userId] });
+        } catch (err) {
+          logger.captureException(err, { userId, context: 'finishQuestionnaire:moosies' });
+        }
+      }
+
+      // Step 5: triggerMlpRecompute — best-effort
       try {
         await triggerMlpRecompute(userId);
       } catch (err) {
@@ -74,7 +93,7 @@ export function useFinishQuestionnaire() {
         // Don't re-throw — proceed to invalidation regardless
       }
 
-      // Step 5: Invalidate MLP queries
+      // Step 6: Invalidate MLP queries
       await queryClient.invalidateQueries({ queryKey: ['mlp', 'upcoming', userId] });
       await queryClient.invalidateQueries({ queryKey: ['completed', userId] });
     },

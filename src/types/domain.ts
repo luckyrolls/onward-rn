@@ -27,6 +27,7 @@ export interface LessonDetail {
   withQuiz: boolean;
   quizOnboardingText: string | null;
   quizOnboardingImage: string | null;
+  points: number;
   cards: SubSegment[];
 }
 
@@ -38,6 +39,7 @@ export interface Questionnaire {
   onboardingImage: string | null;
   isScoreBased: boolean;
   withQuiz: boolean;
+  points: number;
 }
 
 export interface QuestionnaireAnswer {

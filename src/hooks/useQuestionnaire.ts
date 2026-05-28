@@ -13,7 +13,7 @@ export function useQuestionnaire(questionnaireId: string) {
       // Step 1: fetch questionnaire record
       const { data: q, error: qErr } = await supabase
         .from('questionnaire')
-        .select('id, questionnaire_name, description, onboarding_text, onboarding_image, is_score_based, with_quiz')
+        .select('id, questionnaire_name, description, onboarding_text, onboarding_image, is_score_based, with_quiz, points')
         .eq('id', questionnaireId)
         .maybeSingle();
 
@@ -74,6 +74,7 @@ export function useQuestionnaire(questionnaireId: string) {
         onboardingImage: q.onboarding_image ?? null,
         isScoreBased: q.is_score_based ?? false,
         withQuiz: q.with_quiz ?? false,
+        points: (q as any).points ?? 0,
         questions,
       };
     },

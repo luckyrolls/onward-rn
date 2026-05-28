@@ -57,7 +57,9 @@ export default function LessonScreen() {
       fadeToIndex(currentIndex + 1);
     } else if (!completionFired) {
       setCompletionFired(true);
-      completeLesson({ lessonId: lesson.id, lessonName: lesson.lessonName, description: lesson.description, withQuiz: lesson.withQuiz });
+      if (!lesson.withQuiz) {
+        completeLesson({ lessonId: lesson.id, lessonName: lesson.lessonName, description: lesson.description, withQuiz: lesson.withQuiz, points: lesson.points });
+      }
       fadeToCompletion();
     }
   };
@@ -93,7 +95,7 @@ export default function LessonScreen() {
   const handleContinue = () => {
     if (!lesson) return;
     if (lesson.withQuiz && lesson.segmentId) {
-      router.replace(`/(app)/quiz/${lesson.id}?segmentId=${lesson.segmentId}`);
+      router.replace(`/(app)/quiz/${lesson.id}?segmentId=${lesson.segmentId}&points=${lesson.points}`);
     } else {
       router.back();
     }

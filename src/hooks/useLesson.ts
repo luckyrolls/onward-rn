@@ -22,7 +22,7 @@ export function useLesson(lessonId: string) {
       // Step 1: fetch the lesson record
       const { data: lesson, error: lessonError } = await supabase
         .from('lessons')
-        .select('id, lesson_name, description, with_quiz, quiz_onboarding_text, quiz_onboarding_image')
+        .select('id, lesson_name, description, with_quiz, quiz_onboarding_text, quiz_onboarding_image, points')
         .eq('id', lessonId)
         .maybeSingle();
 
@@ -72,6 +72,7 @@ export function useLesson(lessonId: string) {
         withQuiz: lesson.with_quiz ?? false,
         quizOnboardingText: lesson.quiz_onboarding_text ?? null,
         quizOnboardingImage: lesson.quiz_onboarding_image ?? null,
+        points: (lesson as any).points ?? 0,
         cards,
       };
     },

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { useUserId } from './useUserId';
+import { useAwardMoosies } from './useAwardMoosies';
 import { logger } from '@/lib/logger';
 
 interface CompleteLessonInput {
@@ -8,11 +9,13 @@ interface CompleteLessonInput {
   lessonName: string;
   description: string | null;
   withQuiz: boolean;
+  points: number;
 }
 
 export function useCompleteLesson() {
   const queryClient = useQueryClient();
   const { data: userId } = useUserId();
+  const { mutate: awardMoosies } = useAwardMoosies();
 
   return useMutation({
     mutationFn: async ({ lessonId, lessonName, description, withQuiz }: CompleteLessonInput) => {
@@ -40,10 +43,15 @@ export function useCompleteLesson() {
           score: 0,
         });
       if (completedError) throw completedError;
+
     },
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['mlp', 'upcoming', userId] });
       queryClient.invalidateQueries({ queryKey: ['completed', userId] });
+      // Only award Moosies here for no-quiz lessons; quiz lessons award after quiz completes
+      if (!variables.withQuiz && variables.points > 0) {
+        awardMoosies(variables.points);
+      }
     },
     onError: (error, variables) => {
       logger.captureException(error, { lessonId: variables.lessonId });

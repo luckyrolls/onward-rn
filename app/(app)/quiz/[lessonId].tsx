@@ -4,6 +4,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuiz } from '@/hooks/useQuiz';
+import { useLesson } from '@/hooks/useLesson';
+import { useCompleteLesson } from '@/hooks/useCompleteLesson';
+import { useAwardMoosies } from '@/hooks/useAwardMoosies';
 import AnswerOption from '@/components/quiz/AnswerOption';
 import ProgressBar from '@/components/lesson/ProgressBar';
 import { colors, typography, spacing } from '@/theme';
@@ -13,6 +16,9 @@ export default function QuizScreen() {
   const router = useRouter();
 
   const { data: questions, isLoading, error } = useQuiz(segmentId ?? '');
+  const { data: lesson } = useLesson(lessonId ?? ''); // cache hit — already loaded by lesson screen
+  const { mutate: completeLesson } = useCompleteLesson();
+  const { mutate: awardMoosies } = useAwardMoosies();
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -29,6 +35,16 @@ export default function QuizScreen() {
 
   const handleNext = () => {
     if (isLast) {
+      if (lesson) {
+        completeLesson({
+          lessonId: lesson.id,
+          lessonName: lesson.lessonName,
+          description: lesson.description,
+          withQuiz: true,
+          points: lesson.points,
+        });
+        if (lesson.points > 0) awardMoosies(lesson.points);
+      }
       router.back();
     } else {
       setSelectedId(null);
