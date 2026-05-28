@@ -213,6 +213,7 @@ What this means for the Lesson Screen:
 - `is_published boolean` — only show `true`.
 - `min_child_age`, `max_child_age` — age gating (months). The MLP already filters by this; the client trusts the queue.
 - `quiz_onboarding_text`, `quiz_onboarding_image` — shown on the interstitial between lesson and quiz.
+- `points integer` — Moosies awarded to the user on first completion. May be 0.
 - `track_id` — parent track.
 
 **`public.segments`** — logical grouping inside a lesson (currently 1:1 with lessons in MVP).
@@ -278,22 +279,19 @@ supabase
 
 ### 5.4 Lesson completion — `public.user_lesson_progress`
 
-The completion flow for the PoC is:
+Completion fires at different points depending on whether the lesson has a quiz:
+- **No quiz (`with_quiz=false`):** triggers at the end of the last sub-segment (in `lesson/[id].tsx`).
+- **With quiz (`with_quiz=true`):** triggers at the last quiz question "Finish" tap (in `quiz/[lessonId].tsx`). The lesson screen does NOT call complete when `with_quiz=true`.
 
-1. User finishes the last sub-segment of a lesson (and, if `with_quiz=true`, completes the quiz).
-2. Client `upsert`s into `user_lesson_progress`:
-   ```ts
-   await supabase
-     .from('user_lesson_progress')
-     .upsert({ user_id, lesson_id, is_completed: true }, { onConflict: 'user_id,lesson_id' });
-   ```
-3. Client invalidates the MLP query: `queryClient.invalidateQueries({ queryKey: ['mlp', userId] })`.
-4. BuildShip-side logic removes the completed item from `user_mlp` and inserts the next uncompleted candidate (the client doesn't see or care how this happens).
-5. The refetched `user_mlp` rows reflect the new top N — completed item gone, next item appears at the bottom.
+`useCompleteLesson` handles both cases:
 
-**Important:** the client only ever writes "completed = true" to `user_lesson_progress`. It does **not** delete from `user_mlp`, does **not** insert into `completed_items`, does **not** compute the next item. All of that is BuildShip's job.
+1. **Check prior completion** — reads `user_lesson_progress` first. If `is_completed` is already `true` (`wasAlreadyCompleted`), skips the `completed_items` insert and skips the Moosies award. This prevents gaming by replaying lessons.
+2. **Upsert** `user_lesson_progress` with `is_completed: true`.
+3. **Insert** `completed_items` (first completion only) — this is what makes the item disappear from `user_mlp_not_completed`.
+4. **Award Moosies** (first completion only, if `lesson.points > 0`) — adds `points` to `user.moosies`.
+5. **Invalidate** `['mlp', 'upcoming', userId]` and `['completed', userId]`.
 
-**Out of PoC scope but worth knowing the data supports it:** there's a "completed items" tab planned where users can revisit finished lessons to retake them. The `completed_items` table backs this. Don't build the tab, but don't write to `completed_items` either — BuildShip handles that table.
+The client does **not** delete from `user_mlp` and does **not** compute the next item — BuildShip handles queue rotation.
 
 ### 5.5 Aggregate completion log — `public.completed_items`
 A denormalized history table. Confirmed columns: `id bigint`, `user_id uuid`, `item_id uuid`, `item_type text`, `score`, `with_quiz`, `task_image`, `abbreviated_title`, `item_description`.
@@ -317,6 +315,8 @@ No `.limit()` or `.order()` needed — the view handles both.
 ### 5.7 User configuration — `public.user_configurations`
 Contains per-user app settings. Relevant column: `mlp_limit integer` — the maximum number of items shown in the Upcoming queue. The `user_mlp_not_completed` view joins this table automatically, so the client never needs to read `user_configurations` directly.
 
+> ⚠️ **Critical:** `user_mlp_not_completed` INNER JOINs `user_configurations`. If no row exists for the user, the view returns **zero rows** even when `user_mlp` has data. A `user_configurations` row **must be inserted at signup** (in `verify.tsx`) alongside the `user` row. Defaults: `mlp_limit: 20, daily_limit: 20, moosi_to_add: 0, monthly_fee: 0, yearly_fee: 0, free_trial_days: 30`.
+
 ### 5.9 Questionnaire
 
 #### Content model
@@ -325,6 +325,7 @@ Contains per-user app settings. Relevant column: `mlp_limit integer` — the max
 - `id uuid`, `questionnaire_name text`, `description text`, `onboarding_text text`, `onboarding_image text`.
 - `is_score_based boolean` — if `true`, the user's total answer score determines which tracks are added/removed. If `false`, completing the questionnaire has no track effect.
 - `with_quiz boolean` — reserved for future use; currently unused.
+- `points integer` — Moosies awarded to the user on first completion. May be 0.
 
 **`public.questionnaire_questions`** — questions shown to the user.
 - PK is `question_id uuid` (not `id`).
@@ -370,11 +371,34 @@ WHERE ci.score >= qr.score_min_range AND ci.score <= qr.score_max_range
 
 #### Questionnaire completion flow (`useFinishQuestionnaire`)
 
-1. **UPSERT** `user_questionnaire_progress` — `complete = true`, `questions_answered = total`. Load-bearing; throw on error.
-2. **Compute `totalScore`** — sum of `score` from selected answers. `null` if `is_score_based = false` (no track effect).
-3. **INSERT** `completed_items` with `score = totalScore` — this is what drives `questionnaire_responses_tracks`. Also ensures the item disappears from the MLP list immediately. Load-bearing; throw on error.
-4. **POST** `triggerMlpRecompute(userId)` — BuildShip reads `user_active_tracks` (derived from `questionnaire_responses_tracks`) and rebuilds `user_mlp`. Best-effort: log and continue on failure.
-5. **invalidateQueries** `['mlp', 'upcoming', userId]` — triggers immediate refetch on the home tab.
+1. **Check prior completion** — reads `user_questionnaire_progress.complete` first. If already `true`, skips Moosies award (prevents gaming).
+2. **UPSERT** `user_questionnaire_progress` — `complete = true`, `questions_answered = total`. Load-bearing; throw on error.
+3. **Compute `totalScore`** — sum of `score` from selected answers. `0` if `is_score_based = false` (no track effect).
+4. **INSERT** `completed_items` with `score = totalScore` — this is what drives `questionnaire_responses_tracks`. Also ensures the item disappears from the MLP list immediately. Load-bearing; throw on error.
+5. **Award Moosies** (first completion only, if `questionnaire.points > 0`) — best-effort, errors logged.
+6. **POST** `triggerMlpRecompute(userId)` — BuildShip reads `user_active_tracks` (derived from `questionnaire_responses_tracks`) and rebuilds `user_mlp`. Best-effort: log and continue on failure.
+7. **invalidateQueries** `['mlp', 'upcoming', userId]` — triggers immediate refetch on the home tab.
+
+### 5.11 User profile — `public."user"`
+
+The canonical app-user profile table (quoted because `user` is a reserved word in Postgres). This is distinct from the unrelated `profiles` table in the same DB — do not touch `profiles`.
+
+Columns used by the app:
+- `id uuid` — matches `auth.uid()`.
+- `display_name text` — the name shown to other users (social-facing). Collected in onboarding.
+- `name text` — the user's actual name (private). Collected in onboarding.
+- `email text` — read from auth session, stored for reference.
+- `gender text` — collected in onboarding.
+- `birth_date text` — ISO date string `YYYY-MM-DD`. Adult user's birthday (not children — children use `birth_month`/`birth_year` in the `children` table).
+- `parenting_status text` — collected in onboarding (e.g. "Expecting", "New parent").
+- `financials text` — financial situation, collected in onboarding.
+- `onboarding_complete boolean` — set to `true` when onboarding finishes.
+- `moosies integer` — accumulated in-app currency. Awarded on first completion of lessons/questionnaires. Updated via read-then-write in `useAwardMoosies`.
+- `has_seen_mlp_intro boolean` — set `true` when user dismisses the 3-card MLP intro overlay.
+- `has_seen_lesson_intro boolean` — set `true` when user dismisses the lesson tap-zone intro.
+- `has_seen_questionnaire_intro boolean` — set `true` when user dismisses the questionnaire intro.
+
+The `useFirstTimeFlag(column)` hook manages any `has_seen_*` column generically. `useUserProfile` fetches the full profile. Both are in `src/hooks/`.
 
 ### 5.10 RLS
 RLS is enabled on every table the client touches: `user_mlp`, `completed_items`, `user_mlp_not_completed`, `lessons`, `segments`, `quiz_questions`, `quiz_answers`, `quiz_user_progress`, `user_lesson_progress`, `questionnaire`, `questionnaire_questions`, `questionnaire_answers`, `questionnaire_user_answers`, `user_questionnaire_progress`, `questionnaire_response`, `questionnaire_responses_tracks`, `children`, `user_tracks`. **Current state: all authenticated users share the same broad policy** — explicit `.eq('user_id', userId)` filters in hooks are load-bearing until per-user policies are added (see section 10 backlog). **Never use the service role key in this app.**
@@ -514,7 +538,6 @@ If a request would mean:
 
 Known unknowns Claude Code should ask about when they become blockers, not guess at:
 
-2. **The Moosii `user` table** (`public."user"`) — is this the canonical app-user profile (vs. the unrelated `profiles` table)? What columns are needed on the home screen?
 3. **Segment-level rendering:** the legacy `segments` table still has `title`/`takeaway`/`anchor_text` fields. For MVP (1 segment per lesson) should the Lesson Screen ignore these and render only sub-segments, or display the segment `title` as a header?
 4. **`with_quiz=true` transition:** when a lesson with a quiz finishes its last sub-segment, does the app auto-advance to the Quiz Screen, or show the `quiz_onboarding_text`/`quiz_onboarding_image` interstitial first? (Best guess: interstitial — those columns exist for a reason.)
 5. **Image hosting:** are `lessons.image_url`, `segments.image_url`, and `sub_segments.image` absolute URLs, or Supabase Storage paths needing `supabase.storage.from(bucket).getPublicUrl(path)`?
@@ -530,6 +553,7 @@ Known unknowns Claude Code should ask about when they become blockers, not guess
 - ~~MLP rotation behavior~~ → top N, completed items fall off, next uncompleted item surfaces on refetch.
 - ~~Questionnaire completion flow~~ → score computed client-side; written to `completed_items.score`; `questionnaire_responses_tracks` is a view that auto-resolves from there. `triggerMlpRecompute` fires BuildShip which reads `user_active_tracks` and rebuilds `user_mlp`. See section 5.9 for full details.
 - ~~Track assignment source~~ → `questionnaire_responses_tracks` is a view joining `questionnaire_response` (admin config) with `completed_items` (user score). Client writes `completed_items.score`; BuildShip reads the view via `user_active_tracks`.
+- ~~`user` table role~~ → `public."user"` is confirmed as the canonical app-user profile. Columns in use documented in section 5.11.
 
 ---
 
@@ -572,6 +596,3 @@ Items deferred that should be addressed before production release. Record here a
 - **MLP page size** — home screen currently fetches all `user_mlp` rows. Confirm desired
   page size with Idan (suggested default: 20) and add `.limit(20)` to `useUpcomingMlp`.
 
-- **`public."user"` profile** — the `user` table has `display_name`, `image_url`, and
-  `moosies` (in-app currency). Surface display name and avatar in `MlpHeader` once the
-  profile data role is confirmed (vs. the unrelated `profiles` table sharing the DB).
