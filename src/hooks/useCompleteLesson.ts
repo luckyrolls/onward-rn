@@ -21,14 +21,18 @@ export function useCompleteLesson() {
     mutationFn: async ({ lessonId, lessonName, description, withQuiz }: CompleteLessonInput) => {
       if (!userId) throw new Error('Not authenticated');
 
-      // Check first-time completion before upserting so we don't double-award Moosies on retakes
-      const { data: existing } = await supabase
-        .from('user_lesson_progress')
-        .select('is_completed')
+      // Gate on completed_items existence — same source of truth as the MLP view.
+      // Checking user_lesson_progress.is_completed was unreliable: if that flag was set
+      // but completed_items was missing (e.g. deleted in testing), the item would stay
+      // on the MLP forever because the INSERT was skipped.
+      const { data: existingCompletion } = await supabase
+        .from('completed_items')
+        .select('id')
         .eq('user_id', userId)
-        .eq('lesson_id', lessonId)
+        .eq('item_id', lessonId)
+        .eq('item_type', 'lesson')
         .maybeSingle();
-      const wasAlreadyCompleted = existing?.is_completed === true;
+      const wasAlreadyCompleted = existingCompletion !== null;
 
       const { error: progressError } = await supabase
         .from('user_lesson_progress')

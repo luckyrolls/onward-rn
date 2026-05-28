@@ -39,6 +39,9 @@ export default function QuizScreen() {
   const handleNext = () => {
     if (isLast) {
       if (lesson) {
+        // Optimistic: assume first completion so the overlay shows points immediately.
+        // Corrected to 0 in onSuccess if this turns out to be a retake.
+        setPointsEarned(lesson.points);
         completeLesson(
           {
             lessonId: lesson.id,
@@ -49,7 +52,7 @@ export default function QuizScreen() {
           },
           {
             onSuccess: ({ wasAlreadyCompleted }) => {
-              setPointsEarned(wasAlreadyCompleted ? 0 : lesson.points);
+              if (wasAlreadyCompleted) setPointsEarned(0);
             },
           }
         );

@@ -22,15 +22,21 @@ export default function QuizCompletionOverlay({ visible, pointsEarned, totalMoos
 
           <Text style={styles.heading}>Lesson complete!</Text>
 
-          {pointsEarned > 0 && (
+          {pointsEarned > 0 ? (
             <View style={styles.earnedBlock}>
               <Text style={styles.earnedPoints}>+{pointsEarned}</Text>
-              <Text style={styles.earnedLabel}>Moosies earned</Text>
+              <Text style={styles.earnedLabel}>
+                Moosies earned for completing this lesson
+              </Text>
             </View>
+          ) : (
+            <Text style={styles.subHeading}>
+              Keep going — Moosies add up with every lesson you finish.
+            </Text>
           )}
 
           <View style={styles.totalCard}>
-            <Text style={styles.totalLabel}>Your total</Text>
+            <Text style={styles.totalLabel}>Your Moosii total</Text>
             <Text style={styles.totalCount}>{totalMoosies.toLocaleString()}</Text>
             <Text style={styles.totalSub}>{totalMoosies === 1 ? 'Moosie' : 'Moosies'}</Text>
           </View>
@@ -68,6 +74,11 @@ const styles = StyleSheet.create({
   heading: {
     ...typography.title,
     color: colors.textOnDark,
+    textAlign: 'center',
+  },
+  subHeading: {
+    ...typography.body,
+    color: colors.primaryOnDark,
     textAlign: 'center',
   },
   earnedBlock: {

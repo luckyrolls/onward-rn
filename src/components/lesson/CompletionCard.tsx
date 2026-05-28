@@ -12,8 +12,10 @@ export default function CompletionCard({ lessonName, withQuiz, onContinue }: Pro
 
   return (
     <View style={[styles.card, { minHeight: height * 0.55 }]}>
-      <Text style={styles.emoji}>🎉</Text>
-      <Text style={styles.heading}>Lesson complete!</Text>
+      <Text style={styles.emoji}>{withQuiz ? '📝' : '🎉'}</Text>
+      <Text style={styles.heading}>
+        {withQuiz ? 'Ready for the quiz?' : 'Lesson complete!'}
+      </Text>
       <Text style={styles.subtitle}>{lessonName}</Text>
       <Pressable
         style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
