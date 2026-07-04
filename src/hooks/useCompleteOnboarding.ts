@@ -23,7 +23,7 @@ export function useCompleteOnboarding() {
         throw new Error(`completeOnboarding matched no rows for user ${userId} — check RLS`);
       }
 
-      // Best-effort — trigger BuildShip to compute the initial MLP for this user
+      // Best-effort — trigger the backend to compute the initial MLP for this user
       try {
         await triggerMlpRecompute(userId);
       } catch (err) {

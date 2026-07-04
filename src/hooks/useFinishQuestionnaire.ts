@@ -5,9 +5,6 @@ import { triggerMlpRecompute } from '@/lib/orchestration';
 import { logger } from '@/lib/logger';
 import type { QuestionnaireWithQuestions } from '@/types/domain';
 
-// TODO(v1): Replace BuildShip orchestration with a Supabase Edge Function that derives user_id
-// from the JWT, so the endpoint can't be called for arbitrary user IDs.
-
 interface FinishInput {
   questionnaireId: string;
   questionnaire: QuestionnaireWithQuestions;
@@ -94,7 +91,8 @@ export function useFinishQuestionnaire() {
         }
       }
 
-      // Step 5: triggerMlpRecompute — best-effort
+      // Step 5: triggerMlpRecompute — best-effort. Runs after the completed_items insert
+      // (Step 3) so questionnaire_responses_tracks reflects the new score before recompute.
       try {
         await triggerMlpRecompute(userId);
       } catch (err) {

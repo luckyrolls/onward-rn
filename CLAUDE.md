@@ -21,12 +21,12 @@ This is the v1 beta of the Moosii React Native app, replacing the FlutterFlow pr
 1. **MLP Home View** — reads upcoming items from `user_mlp_not_completed` and renders them as a list.
 2. **Lesson Screen** — renders a lesson's sub-segments as bite-sized swipeable/tappable cards.
 3. **Quiz Screen** — presents the lesson's quiz questions (multiple-choice), grades answers client-side.
-4. **Questionnaire Screen** — state machine (onboarding → questions → closing); records answers live, writes track actions on completion, triggers MLP recompute via BuildShip.
+4. **Questionnaire Screen** — state machine (onboarding → questions → closing); records answers live, writes track actions on completion, triggers MLP recompute via the backend server.
 
 **Out of scope (do not build, do not refactor toward):**
 
 - Onboarding, signup flows, profile editing (beyond what Supabase Auth gives for free).
-- The MLP recomputation logic, refresher logic, or track-weighting algorithms — those live in BuildShip and stay there.
+- The MLP recomputation logic, refresher logic, or track-weighting algorithms — those live in the backend server and stay there.
 - Admin/content-authoring surfaces.
 - Push notifications, streaks, payments, social/chat features.
 - Any DB schema changes. **The backend is frozen for v1.**
@@ -40,7 +40,7 @@ If you find yourself reaching for something out of scope, stop and surface it as
 ### Backend (do not modify)
 - **Supabase (Postgres)** — system of record, RLS-enforced.
 - **Supabase Auth** — JWT-based, used directly from the client.
-- **BuildShip** — server-side orchestration: MLP queue computation, LLM content generation, refresher scheduling. The mobile client **reads** the pre-computed `user_mlp` rows; it does not compute the queue.
+- **Backend server (`moosii-cms-backend`)** — a separate Express/TypeScript service (deployed on Render) that owns server-side orchestration: MLP queue computation, LLM content generation, refresher scheduling. The mobile client **reads** the pre-computed `user_mlp` rows; it does not compute the queue. It triggers a recompute via the app-facing `POST /mlp/recompute` endpoint (JWT-auth, user derived from token) — see `src/lib/orchestration.ts`. (This replaces the retired **BuildShip** platform; any lingering "BuildShip" mention elsewhere means this backend.)
 
 ### Frontend (this repo)
 - **React Native via Expo** (managed workflow) — escapes FlutterFlow's layout/nesting limits.
@@ -146,7 +146,7 @@ src/
   lib/
     supabase.ts           # singleton client, typed with Database
     queryClient.ts
-    orchestration.ts      # triggerMlpRecompute — BuildShip adapter
+    orchestration.ts      # triggerMlpRecompute — backend /mlp/recompute adapter
     logger.ts             # dev/prod logger, Sentry-compatible
     errors.ts             # toUserMessage — maps Supabase errors to user-facing strings
   types/
@@ -168,7 +168,7 @@ The full schema has ~60 public tables. **For v1 only the tables below are releva
 
 ### 5.1 MLP queue — `public.user_mlp` (the home screen reads this)
 
-Pre-computed by BuildShip. **Read-only from the client.**
+Pre-computed by the backend server. **Read-only from the client.**
 
 | column | type | notes |
 |---|---|---|
@@ -291,7 +291,7 @@ Completion fires at different points depending on whether the lesson has a quiz:
 4. **Award Moosies** (first completion only, if `lesson.points > 0`) — adds `points` to `user.moosies`.
 5. **Invalidate** `['mlp', 'upcoming', userId]` and `['completed', userId]`.
 
-The client does **not** delete from `user_mlp` and does **not** compute the next item — BuildShip handles queue rotation.
+The client does **not** delete from `user_mlp` and does **not** compute the next item — the backend server handles queue rotation.
 
 ### 5.5 Aggregate completion log — `public.completed_items`
 A denormalized history table. Confirmed columns: `id bigint`, `user_id uuid`, `item_id uuid`, `item_type text`, `score`, `with_quiz`, `task_image`, `abbreviated_title`, `item_description`.
@@ -376,7 +376,7 @@ WHERE ci.score >= qr.score_min_range AND ci.score <= qr.score_max_range
 3. **Compute `totalScore`** — sum of `score` from selected answers. `0` if `is_score_based = false` (no track effect).
 4. **INSERT** `completed_items` with `score = totalScore` — this is what drives `questionnaire_responses_tracks`. Also ensures the item disappears from the MLP list immediately. Load-bearing; throw on error.
 5. **Award Moosies** (first completion only, if `questionnaire.points > 0`) — best-effort, errors logged.
-6. **POST** `triggerMlpRecompute(userId)` — BuildShip reads `user_active_tracks` (derived from `questionnaire_responses_tracks`) and rebuilds `user_mlp`. Best-effort: log and continue on failure.
+6. **POST** `triggerMlpRecompute(userId)` — calls the backend's app-facing `POST /mlp/recompute` (JWT-auth, empty body — user derived from token, synchronous). The backend reads `user_active_tracks` (derived from `questionnaire_responses_tracks`) and rebuilds `user_mlp`. Fires **after** the `completed_items` insert (step 4) so the new score is reflected first. Best-effort: log and continue on failure.
 7. **invalidateQueries** `['mlp', 'upcoming', userId]` — triggers immediate refetch on the home tab.
 
 ### 5.11 User profile — `public."user"`
@@ -528,7 +528,7 @@ If a request would mean:
 - changing the database schema,
 - adding a screen beyond the four listed,
 - introducing a new top-level dependency (state lib, UI lib, navigation lib),
-- replacing Expo Router, BuildShip, or Supabase,
+- replacing Expo Router, the backend server, or Supabase,
 
 → **Stop. Ask first.** Surface the tradeoff. Don't silently expand scope.
 
@@ -549,10 +549,10 @@ Known unknowns Claude Code should ask about when they become blockers, not guess
 - ~~Segment publish status string~~ → `'complete'` (alternatives: `'pending'`).
 - ~~Why 1 segment per lesson~~ → MVP simplification; schema preserved for future multi-segment lessons.
 - ~~Auth flow~~ → email OTP, two-step (email → 6-digit code). Matches existing Moosii UX. No deep links, no redirect URL, works in Expo Go.
-- ~~Lesson completion flow~~ → client upserts `user_lesson_progress` with `is_completed=true`, invalidates MLP query, BuildShip rotates the queue.
+- ~~Lesson completion flow~~ → client upserts `user_lesson_progress` with `is_completed=true`, invalidates MLP query, the backend server rotates the queue.
 - ~~MLP rotation behavior~~ → top N, completed items fall off, next uncompleted item surfaces on refetch.
-- ~~Questionnaire completion flow~~ → score computed client-side; written to `completed_items.score`; `questionnaire_responses_tracks` is a view that auto-resolves from there. `triggerMlpRecompute` fires BuildShip which reads `user_active_tracks` and rebuilds `user_mlp`. See section 5.9 for full details.
-- ~~Track assignment source~~ → `questionnaire_responses_tracks` is a view joining `questionnaire_response` (admin config) with `completed_items` (user score). Client writes `completed_items.score`; BuildShip reads the view via `user_active_tracks`.
+- ~~Questionnaire completion flow~~ → score computed client-side; written to `completed_items.score`; `questionnaire_responses_tracks` is a view that auto-resolves from there. `triggerMlpRecompute` calls the backend's `POST /mlp/recompute`, which reads `user_active_tracks` and rebuilds `user_mlp`. See section 5.9 for full details.
+- ~~Track assignment source~~ → `questionnaire_responses_tracks` is a view joining `questionnaire_response` (admin config) with `completed_items` (user score). Client writes `completed_items.score`; the backend server reads the view via `user_active_tracks`.
 - ~~`user` table role~~ → `public."user"` is confirmed as the canonical app-user profile. Columns in use documented in section 5.11.
 
 ---
@@ -563,7 +563,7 @@ Items deferred that should be addressed before production release. Record here a
 
 - **`questionnaire_user_answers` FK constraints** — `question_id` and `answer_id` columns have FK constraints pointing to `questions_legacy` / `answers_legacy` (migration artifacts). Until corrected to point at `questionnaire_questions` / `questionnaire_answers`, `useRecordAnswer` is a no-op. Fix: drop the old FK constraints and add new ones to the correct tables. Score computation and completion flow are unaffected (client-side).
 
-- **Repeating questionnaires** — `user_mlp_not_completed` anti-joins on `completed_items`, so once a questionnaire is completed it is permanently excluded from the MLP even if BuildShip re-queues it (e.g. a periodic sleep check). BuildShip will need a mechanism to either delete or supersede the old `completed_items` row when scheduling a re-assessment, or the view logic will need a date-window filter. No app change required until BuildShip supports re-assessment scheduling.
+- **Repeating questionnaires** — `user_mlp_not_completed` anti-joins on `completed_items`, so once a questionnaire is completed it is permanently excluded from the MLP even if the backend re-queues it (e.g. a periodic sleep check). The backend will need a mechanism to either delete or supersede the old `completed_items` row when scheduling a re-assessment, or the view logic will need a date-window filter. No app change required until the backend supports re-assessment scheduling.
 
 - **User-specific RLS policies** — currently all authenticated users share the same broad
   policy. Each table that contains user data (`user_mlp`, `completed_items`, `starred_items`,
