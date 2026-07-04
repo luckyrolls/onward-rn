@@ -1,6 +1,8 @@
 import { FlatList, View, Text, ActivityIndicator, RefreshControl, StyleSheet } from 'react-native';
 import { useUpcomingMlp } from '@/hooks/useUpcomingMlp';
 import ItemCard from './ItemCard';
+import ParentUpdateCard from '@/components/updates/ParentUpdateCard';
+import { featureFlags } from '@/config/featureFlags';
 import { colors, typography, spacing } from '@/theme';
 
 export default function UpcomingList() {
@@ -25,6 +27,7 @@ export default function UpcomingList() {
       data={data ?? []}
       keyExtractor={item => item.itemId}
       renderItem={({ item }) => <ItemCard item={item} variant="chip" />}
+      ListHeaderComponent={featureFlags.freeformUpdatesEnabled ? <ParentUpdateCard /> : null}
       refreshControl={
         <RefreshControl
           refreshing={isFetching && !isLoading}
