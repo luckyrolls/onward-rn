@@ -94,7 +94,7 @@ export default function ChildrenScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <Text style={styles.eyebrow}>Step 5 of 6</Text>
+          <Text style={styles.eyebrow}>Step 4 of 5</Text>
           <Text style={styles.heading}>Tell us about your child</Text>
           <Text style={styles.subheading}>
             Add all the children you're raising. You can add more later.

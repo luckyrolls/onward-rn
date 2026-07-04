@@ -49,13 +49,13 @@ export default function ProfileScreen() {
         ...(gender && { gender }),
         ...(birthDate && { birthDate: toIsoDate(birthDate) }),
       },
-      { onSuccess: () => router.push('/(onboarding)/info/financial') }
+      { onSuccess: () => router.push('/(onboarding)/info/demographics') }
     );
   }
 
   return (
     <OnboardingStep
-      stepLabel="Step 2 of 6"
+      stepLabel="Step 2 of 5"
       heading="Tell us about yourself"
       subheading="Your profile helps us personalize your experience."
       onNext={handleNext}

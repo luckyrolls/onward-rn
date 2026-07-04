@@ -77,3 +77,43 @@ export interface QuizQuestion {
   questionExplanation: string | null;
   answers: QuizAnswer[];
 }
+
+export interface DemographicAnswer {
+  id: string;
+  displayText: string;
+  sortOrder: number;
+}
+
+export interface DemographicQuestion {
+  id: string;
+  questionKey: string;
+  promptText: string;
+  helpText: string | null;
+  sortOrder: number;
+  answers: DemographicAnswer[];
+}
+
+// Free-form parent updates (§2j classify-update). The app only ever surfaces
+// consequences to the parent — the ack message and the distress response — never
+// the raw classification internals (signals, confidence, tiers, enrichments).
+export type DistressTier = 'none' | 'strain' | 'overwhelm' | 'safety';
+
+export interface DistressResource {
+  label: string;
+  value: string;
+  kind: 'phone' | 'text' | 'url';
+}
+
+export interface DistressResponse {
+  message: string;
+  resources: DistressResource[];
+}
+
+export interface ParentUpdateResult {
+  ackMessage: string | null;
+  distressTier: DistressTier;
+  distressResponse: DistressResponse | null;
+  // Derived: did this update change the MLP (applied a track / recorded a
+  // milestone / made a questionnaire redundant)? Drives MLP query invalidation.
+  mlpChanged: boolean;
+}

@@ -34,7 +34,7 @@ export default function PaywallScreen() {
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <Text style={styles.eyebrow}>Step 6 of 6</Text>
+          <Text style={styles.eyebrow}>Step 5 of 5</Text>
           <Text style={styles.heading}>Start your free trial</Text>
           <Text style={styles.subheading}>
             7 days free, then $9.99/month. Cancel anytime.
