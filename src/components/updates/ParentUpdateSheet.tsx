@@ -4,7 +4,7 @@ import {
   KeyboardAvoidingView, Platform, StyleSheet,
 } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronDown, AlertCircle } from 'lucide-react-native';
+import { Check, ChevronDown, CircleAlert } from 'lucide-react-native';
 import { useUserId } from '@/hooks/useUserId';
 import { useSubmitParentUpdate } from '@/hooks/useSubmitParentUpdate';
 import type { Child } from '@/hooks/useUserChildren';
@@ -107,7 +107,7 @@ export default function ParentUpdateSheet({ visible, onClose, childOptions, init
             ) : mutation.isError ? (
               /* Honest failure — input text is preserved underneath */
               <View style={styles.errorState}>
-                <AlertCircle size={28} color={colors.error} />
+                <CircleAlert size={28} color={colors.error} />
                 <Text style={styles.errorText}>Couldn't send — try again.</Text>
                 <Pressable style={styles.primaryButton} onPress={() => mutation.reset()}>
                   <Text style={styles.primaryButtonText}>Try again</Text>

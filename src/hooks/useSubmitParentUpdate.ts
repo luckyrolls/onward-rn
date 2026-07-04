@@ -55,7 +55,8 @@ export function useSubmitParentUpdate() {
         if (!response.ok) {
           const body = await response.json().catch(() => null);
           const code = body?.error?.code ?? `http_${response.status}`;
-          throw new Error(`classify-update failed: ${code}`);
+          const detail = body?.error?.message ? ` — ${body.error.message}` : '';
+          throw new Error(`classify-update failed: ${code}${detail}`);
         }
 
         const data = (await response.json()) as ClassifyUpdateResponse;
