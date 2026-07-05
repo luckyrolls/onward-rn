@@ -53,7 +53,6 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
     if (resolving) return; // wait until auth + (for signed-in users) profile are known
 
     const inOnboarding = segments[0] === '(onboarding)';
-    const inAuth = segments[0] === '(auth)';
     const onPreAuthScreen = segments.some(s => PRE_AUTH_SCREENS.has(s as string));
 
     logger.debug('[AuthGuard] routing effect fired', {
@@ -66,7 +65,7 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
     });
 
     if (!session) {
-      if (!inOnboarding && !inAuth) {
+      if (!inOnboarding) {
         router.replace('/(onboarding)' as any);
       }
       return;
@@ -83,8 +82,8 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // Fully authenticated + onboarding complete — send to app if still in onboarding/auth
-    if (inOnboarding || inAuth) {
+    // Fully authenticated + onboarding complete — send to app if still in onboarding
+    if (inOnboarding) {
       router.replace('/(app)' as any);
     }
   }, [session, profile, resolving, segments, router, navState]);
