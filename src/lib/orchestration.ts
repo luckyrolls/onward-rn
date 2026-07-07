@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { logger } from './logger';
+import { markRecomputedAt } from './mlpFreshness';
 
 interface RecomputeResponse {
   ok: boolean;
@@ -49,6 +50,10 @@ export async function triggerMlpRecompute(userId: string): Promise<void> {
 
     const result = (await response.json()) as RecomputeResponse;
     logger.info('mlp-recompute', { ms: Date.now() - t0, userId, itemsWritten: result.items_written });
+
+    // Seed freshness on every successful recompute (onboarding, completion,
+    // foreground) so the foreground staleness check doesn't double-fire.
+    await markRecomputedAt(userId);
   } catch (err) {
     if ((err as Error).name === 'AbortError') {
       throw new Error('MLP recompute timed out');

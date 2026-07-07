@@ -3,9 +3,15 @@ import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { Stack } from 'expo-router';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { useMlpForegroundRecompute } from '@/hooks/useMlpForegroundRecompute';
 
 export default function AppLayout() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+
+  // Recompute the MLP on cold start / foreground when the snapshot may be stale
+  // (no-ops until userId resolves). Called before the early returns below to keep
+  // hook order stable.
+  useMlpForegroundRecompute();
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
