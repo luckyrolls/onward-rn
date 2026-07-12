@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { View, Text, Pressable, ActivityIndicator, StyleSheet, useWindowDimensions } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View, Text, Pressable, ActivityIndicator, Image, StyleSheet, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 import Animated, { useSharedValue, withTiming, runOnJS } from 'react-native-reanimated';
@@ -29,6 +29,17 @@ export default function LessonScreen() {
   const [completionFired, setCompletionFired] = useState(false);
 
   const opacity = useSharedValue(1);
+
+  // Prefetch every card's image up front so forward navigation never briefly shows
+  // the previous card's image while the next one loads. RN's <Image> keeps the last
+  // image until a new URI finishes loading; without a warm cache that stale image
+  // fades in on an unseen card (seen cards are already cached, hence no flash there).
+  useEffect(() => {
+    if (!lesson) return;
+    for (const card of lesson.cards) {
+      if (card.image) Image.prefetch(card.image);
+    }
+  }, [lesson]);
 
   const fadeToIndex = (newIndex: number) => {
     opacity.value = withTiming(0, { duration: 150 }, (finished) => {

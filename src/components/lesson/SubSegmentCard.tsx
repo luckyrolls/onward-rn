@@ -40,6 +40,7 @@ export default function SubSegmentCard({ card, opacity }: Props) {
     <Animated.View style={[styles.card, { minHeight: height * 0.55 }, animatedStyle]}>
       {card.image !== null && (
         <Image
+          key={card.image}
           source={{ uri: card.image }}
           style={styles.image}
           resizeMode="cover"
