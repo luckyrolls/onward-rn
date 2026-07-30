@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { toUserMessage } from '@/lib/errors';
-import type { QuestionnaireWithQuestions, QuestionnaireQuestion, QuestionnaireAnswer } from '@/types/domain';
+import type { QuestionnaireWithQuestions, QuestionnaireQuestion, QuestionnaireAnswer, QuestionnaireKind } from '@/types/domain';
 
 export function useQuestionnaire(questionnaireId: string) {
   const query = useQuery({
@@ -13,7 +13,7 @@ export function useQuestionnaire(questionnaireId: string) {
       // Step 1: fetch questionnaire record
       const { data: q, error: qErr } = await supabase
         .from('questionnaire')
-        .select('id, questionnaire_name, description, onboarding_text, onboarding_image, is_score_based, with_quiz, points')
+        .select('id, questionnaire_name, description, onboarding_text, onboarding_image, kind, with_quiz, points')
         .eq('id', questionnaireId)
         .maybeSingle();
 
@@ -72,7 +72,9 @@ export function useQuestionnaire(questionnaireId: string) {
         description: q.description ?? null,
         onboardingText: q.onboarding_text ?? null,
         onboardingImage: q.onboarding_image ?? null,
-        isScoreBased: q.is_score_based ?? false,
+        // kind is authored by the CMS as 'diagnostic' | 'checkin'; default to
+        // 'diagnostic' so an unexpected/null value preserves scoring behavior.
+        kind: (q.kind === 'checkin' ? 'checkin' : 'diagnostic') as QuestionnaireKind,
         withQuiz: q.with_quiz ?? false,
         points: (q as any).points ?? 0,
         questions,

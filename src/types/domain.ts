@@ -33,13 +33,15 @@ export interface LessonDetail {
   cards: SubSegment[];
 }
 
+export type QuestionnaireKind = 'diagnostic' | 'checkin';
+
 export interface Questionnaire {
   id: string;
   questionnaireName: string;
   description: string | null;
   onboardingText: string | null;
   onboardingImage: string | null;
-  isScoreBased: boolean;
+  kind: QuestionnaireKind;
   withQuiz: boolean;
   points: number;
 }

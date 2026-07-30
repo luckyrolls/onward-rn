@@ -43,11 +43,32 @@ export function useFinishQuestionnaire() {
         );
       if (progressError) throw progressError;
 
-      // Step 2: Compute total score (needed for completed_items regardless of isScoreBased)
-      // questionnaire_responses_tracks is a view — it auto-joins questionnaire_response with
-      // completed_items on questionnaire_id where score falls in the configured range.
-      // Writing the score here is what makes track assignment happen.
-      const totalScore = input.questionnaire.isScoreBased
+      // Step 2: Persist per-answer selections — load-bearing, BEFORE completed_items.
+      // One row per ANSWERED question (absence of a row = unanswered); the ids we
+      // rendered are the atom ids we write, so there is no mapping layer. A single
+      // batch insert. If this fails we THROW and never write completed_items — a
+      // completion carrying a score but no answer rows would silently break
+      // per-answer routing later, so we fail loudly here instead.
+      const answerRows = Object.entries(input.selections).map(([questionId, answerId]) => ({
+        user_id: userId,
+        questionnaire_id: input.questionnaireId,
+        question_id: questionId,
+        answer_id: answerId,
+      }));
+      if (answerRows.length > 0) {
+        const { error: answersError } = await supabase
+          .from('questionnaire_user_answers')
+          .insert(answerRows);
+        if (answersError) throw answersError;
+      }
+
+      // Step 3: Compute total score (needed for completed_items). Diagnostic
+      // questionnaires sum the selected answers' scores — questionnaire_responses_tracks
+      // is a view that auto-joins questionnaire_response with completed_items on
+      // questionnaire_id where score falls in the configured range, so writing the
+      // score here is what drives track assignment. Check-ins carry no summed-score
+      // semantics, so they write 0.
+      const totalScore = input.questionnaire.kind === 'diagnostic'
         ? input.questionnaire.questions.reduce((sum, q) => {
             const answerId = input.selections[q.questionId];
             const answer = q.answers.find(a => a.id === answerId);
@@ -55,7 +76,7 @@ export function useFinishQuestionnaire() {
           }, 0)
         : 0;
 
-      // Step 3: INSERT completed_items — load-bearing
+      // Step 4: INSERT completed_items — load-bearing
       // score drives questionnaire_responses_tracks view; null = no track effect
       const { error: completedError } = await supabase
         .from('completed_items')
@@ -72,7 +93,7 @@ export function useFinishQuestionnaire() {
         });
       if (completedError) throw completedError;
 
-      // Step 4: Award Moosies — best-effort, first completion only
+      // Step 5: Award Moosies — best-effort, first completion only
       const points = input.questionnaire.points ?? 0;
       if (!wasAlreadyCompleted && points > 0) {
         try {
@@ -91,8 +112,8 @@ export function useFinishQuestionnaire() {
         }
       }
 
-      // Step 5: triggerMlpRecompute — best-effort. Runs after the completed_items insert
-      // (Step 3) so questionnaire_responses_tracks reflects the new score before recompute.
+      // Step 6: triggerMlpRecompute — best-effort. Runs after the completed_items insert
+      // (Step 4) so questionnaire_responses_tracks reflects the new score before recompute.
       try {
         await triggerMlpRecompute(userId);
       } catch (err) {
@@ -100,7 +121,7 @@ export function useFinishQuestionnaire() {
         // Don't re-throw — proceed to invalidation regardless
       }
 
-      // Step 6: Invalidate MLP queries
+      // Step 7: Invalidate MLP queries
       await queryClient.invalidateQueries({ queryKey: ['mlp', 'upcoming', userId] });
       await queryClient.invalidateQueries({ queryKey: ['completed', userId] });
     },

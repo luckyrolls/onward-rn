@@ -38,8 +38,12 @@ export default function QuestionnaireScreen() {
 
   const isLoading = qLoading || pLoading;
 
-  // Derive resume state from progress once data is available
-  const isResuming = !!progress && !progress.complete && progress.questionsAnswered > 0;
+  // Derive resume state from progress once data is available.
+  // Check-ins are recurring and re-ask by design, so we never resume them from
+  // saved progress — a saved index may no longer map to the same question set.
+  // Always start check-ins at question 0; diagnostic resume behavior is unchanged.
+  const isCheckin = questionnaire?.kind === 'checkin';
+  const isResuming = !isCheckin && !!progress && !progress.complete && progress.questionsAnswered > 0;
   const resumeIndex = isResuming ? progress.questionsAnswered : 0;
 
   const handleOnboardingCta = () => {

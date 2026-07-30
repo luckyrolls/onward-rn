@@ -1,12 +1,12 @@
 import { useMutation } from '@tanstack/react-query';
-import { supabase } from '@/lib/supabase';
-import { logger } from '@/lib/logger';
 
-// DISABLED: questionnaire_user_answers has FK constraints on question_id and answer_id pointing
-// to questions_legacy / answers_legacy (migration artifacts). Until those FKs are updated to
-// point at questionnaire_questions / questionnaire_answers, writes will 23503. Score is computed
-// client-side from in-memory data so this table is not needed for any live flow.
-// TODO(v1): Fix FK constraints in DB, then re-enable the insert below.
+// NO-OP BY DESIGN: per-answer selections are NOT persisted here. Persistence happens
+// once, at questionnaire completion, in useFinishQuestionnaire — a single batch insert
+// into questionnaire_user_answers. Keeping this a no-op means an abandoned questionnaire
+// routes nothing (absence of rows = incomplete), which matches the existing semantics.
+// Selections are held in React state during the flow and written on Finish.
+// (Historical note: this was previously blocked by legacy-table FKs on
+// questionnaire_user_answers; those were removed by the check-ins foundation migration.)
 
 interface RecordAnswerInput {
   userId: string;
@@ -20,7 +20,7 @@ export function useRecordAnswer() {
   return useMutation({
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     mutationFn: async (_input: RecordAnswerInput) => {
-      // no-op until FK constraints are corrected
+      // no-op — see header: persistence happens in useFinishQuestionnaire
     },
   });
 }
