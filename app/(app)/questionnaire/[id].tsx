@@ -98,7 +98,11 @@ export default function QuestionnaireScreen() {
       },
       {
         onSuccess: () => router.replace('/(app)/(tabs)'),
-        onError: (err) => {
+        // Typed `unknown` on purpose: React Query declares this as Error, but what we
+        // actually throw here is often a Supabase PostgrestError — a plain object that
+        // carries `message` without being an Error instance. Narrowing from unknown
+        // reads that message in both cases.
+        onError: (err: unknown) => {
           const msg = (err as Record<string, unknown>)?.message as string | undefined;
           setFinishErrorMessage(msg ?? 'Something went wrong. Please try again.');
         },

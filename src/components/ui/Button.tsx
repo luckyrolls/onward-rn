@@ -1,9 +1,12 @@
 import { ActivityIndicator, Pressable, Text, StyleSheet } from 'react-native';
+import type { TextStyle, ViewStyle } from 'react-native';
 import { colors, typography, spacing, radius } from '@/theme';
+
+type Variant = 'primary' | 'secondary' | 'ghost';
 
 interface Props {
   label: string;
-  variant?: 'primary' | 'secondary' | 'ghost';
+  variant?: Variant;
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
@@ -11,14 +14,15 @@ interface Props {
 
 export default function Button({ label, variant = 'primary', onPress, disabled, loading }: Props) {
   const isDisabled = disabled === true || loading === true;
+  const variantStyle = VARIANT_STYLES[variant];
 
   return (
     <Pressable
       style={({ pressed }) => [
         styles.base,
-        styles[variant],
+        variantStyle.base,
         isDisabled && styles.disabled,
-        pressed && !isDisabled && styles[`${variant}Pressed` as keyof typeof styles],
+        pressed && !isDisabled && variantStyle.pressed,
       ]}
       onPress={onPress}
       disabled={isDisabled}
@@ -29,9 +33,7 @@ export default function Button({ label, variant = 'primary', onPress, disabled, 
           size="small"
         />
       ) : (
-        <Text style={[styles.label, styles[`${variant}Label` as keyof typeof styles]]}>
-          {label}
-        </Text>
+        <Text style={[styles.label, variantStyle.label]}>{label}</Text>
       )}
     </Pressable>
   );
@@ -82,3 +84,21 @@ const styles = StyleSheet.create({
     ...typography.button,
   },
 });
+
+// Variant → style lookup, declared after `styles` so it can reference it.
+// Indexing `styles` by a template-literal key (`${variant}Pressed`) instead unions
+// every entry in the sheet, including the label styles, so a TextStyle ends up in a
+// position that only accepts ViewStyle. Naming the three families explicitly keeps
+// them apart and makes an unhandled variant a compile error rather than undefined.
+const VARIANT_STYLES: Record<
+  Variant,
+  { base: ViewStyle; pressed: ViewStyle; label: TextStyle }
+> = {
+  primary: { base: styles.primary, pressed: styles.primaryPressed, label: styles.primaryLabel },
+  secondary: {
+    base: styles.secondary,
+    pressed: styles.secondaryPressed,
+    label: styles.secondaryLabel,
+  },
+  ghost: { base: styles.ghost, pressed: styles.ghostPressed, label: styles.ghostLabel },
+};
