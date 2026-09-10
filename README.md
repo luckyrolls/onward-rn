@@ -14,6 +14,19 @@ npm install
 npx expo start
 ```
 
+### Running in Expo Go
+
+`expo-dev-client` is a dependency (the `*-dev` build profiles need it), so `npx expo start`
+targets a development build by default. To run in Expo Go instead, ask for it explicitly:
+
+```bash
+npx expo start --go
+```
+
+The Expo Go app on the device has to match the project's SDK version — currently SDK 57.
+An older Expo Go will fail to open the project, so update it from the App Store or Play
+Store after an SDK upgrade.
+
 Local dev reads `.env.local` (gitignored). It needs:
 
 ```
