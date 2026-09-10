@@ -1,8 +1,11 @@
 # moosii-rn
 
-React Native / Expo (SDK 54, managed workflow) client for Moosii. Product and
+React Native / Expo (SDK 57, managed workflow) client for Moosii. Product and
 architecture context lives in [CLAUDE.md](CLAUDE.md); this file covers running and
 building.
+
+Add and update dependencies with `npx expo install`, never `npm install` — see the SDK
+version and dependency rules in [CLAUDE.md](CLAUDE.md).
 
 ## Local development
 

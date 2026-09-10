@@ -97,6 +97,41 @@ The app ships as two variants from one codebase and one EAS project, selected by
 
 Build with `npx eas-cli@latest build --profile <profile> --platform <ios|android>`. The base profiles `development` / `preview` / `production` carry no env and are not built directly. The financial build must target its own backend deployment: the backend verifies app JWTs against the single Supabase project it is configured with, so a Moosii backend rejects financial tokens with 401. See `README.md` for the full build how-to. Anything that must differ per build in the future (an entitlement, an infoPlist key, a config plugin) goes in the `IDENTITY` table in `app.config.ts`, keyed off the variant, so it always moves together with the bundle identifier.
 
+### SDK version and dependency rules
+
+The app is on **Expo SDK 57** (React Native 0.86, React 19.2, TypeScript 6). Three rules
+follow from how we got here; all three are load-bearing.
+
+**1. Install through `expo install`, never `npm install`.** Use
+`npx expo install <pkg>` to add or move any dependency, and `npx expo install --fix` to
+realign after an SDK bump. Each SDK pins the exact version of every native module it was
+built against, and those pins are frequently *behind* what npm calls `latest`. The live
+example: `react-native-gesture-handler` published 3.x while SDK 57 pins `~2.32.0`, so a
+single `npm install react-native-gesture-handler@latest` silently puts the project a
+major version outside what the SDK supports. `npx expo-doctor` is what catches this.
+
+**2. `expo@57.0.17` is the floor — do not pin below it.** SDK 56 shipped a Hermes V1
+memory regression that inflates memory badly in any app importing
+`react-native-worklets` or `react-native-reanimated`. Both sit under the lesson gesture
+layer (§4.2), so this project is squarely affected. The fix landed in `expo@57.0.9`
+(React Native 0.86.2), and a follow-up startup-time fix in `expo@57.0.17`. `expo-doctor`
+has a dedicated check for this and will fail if the project drops below the fix.
+
+**3. `EXPO_PUBLIC_USE_RN_FETCH=1` is the escape hatch for the fetch swap.** As of SDK 56,
+Expo installs `expo/fetch` as `globalThis.fetch`. That sits underneath every
+`supabase-js` call — including the background token refresh driven by
+`autoRefreshToken` — plus `triggerMlpRecompute` (`src/lib/orchestration.ts`) and
+`useSubmitParentUpdate`, both of which use an `AbortController` with a 30-second timeout
+and branch on `err.name === 'AbortError'`.
+
+Reach for the opt-out when a network symptom appears *after* an SDK bump and the request
+code did not change: unexplained sign-outs or session loss, timeouts that no longer
+surface as `AbortError`, or a request that hangs instead of aborting. Set it in the
+relevant `eas.json` build profile's `env` block (and in `.env.local` for local dev),
+confirm the symptom disappears, and record why. It is a diagnostic and a stopgap, not a
+default — flipping it back on the React Native implementation forfeits the performance
+work, so treat a sustained need for it as a bug worth reporting upstream.
+
 ### Tooling
 - ESLint + Prettier, default Expo config plus `@typescript-eslint/strict`.
 - Supabase types live at `src/types/database.types.ts` — **already generated and committed** (from the May 2026 cluster dump, matches the shape `supabase gen types typescript` would produce). The Supabase client must be instantiated as `createClient<Database>(supabaseUrl, supabaseAnonKey, ...)` so all queries are typed against the real schema. Regenerate from the live DB with:
