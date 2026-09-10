@@ -120,7 +120,9 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   splash: {
-    ...StyleSheet.absoluteFillObject,
+    // RN 0.85 removed StyleSheet.absoluteFillObject. absoluteFill replaces it and is
+    // now a plain frozen object rather than a registered style id, so it spreads.
+    ...StyleSheet.absoluteFill,
     backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',

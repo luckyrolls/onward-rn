@@ -6,11 +6,6 @@
     "orientation": "portrait",
     "scheme": "moosii",
     "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "cover",
-      "backgroundColor": "#000000"
-    },
     "platforms": [
       "ios",
       "android"
@@ -30,6 +25,14 @@
       "expo-router",
       "expo-asset",
       "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "resizeMode": "cover",
+          "backgroundColor": "#000000"
+        }
+      ],
       "@react-native-community/datetimepicker"
     ],
     "experiments": {
