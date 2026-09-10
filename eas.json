@@ -1,0 +1,66 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "channel": "development"
+    },
+    "preview": {
+      "distribution": "internal",
+      "channel": "preview"
+    },
+    "production": {
+      "autoIncrement": true,
+      "channel": "production"
+    },
+
+    "moosii-dev": {
+      "extends": "development",
+      "env": {
+        "APP_VARIANT": "moosii",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://szhihepbqzbbmxybluql.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN6aGloZXBicXpiYm14eWJsdXFsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDI5MTM2MTgsImV4cCI6MjA1ODQ4OTYxOH0.GbbZAhsGwDfPxpfsuLRJZ9h-mwoqNy0sojnUXPejXiM",
+        "EXPO_PUBLIC_BACKEND_URL": "https://moosii-cms-backend.onrender.com",
+        "EXPO_PUBLIC_FREEFORM_UPDATES_ENABLED": "true"
+      }
+    },
+    "moosii": {
+      "extends": "preview",
+      "env": {
+        "APP_VARIANT": "moosii",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://szhihepbqzbbmxybluql.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN6aGloZXBicXpiYm14eWJsdXFsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDI5MTM2MTgsImV4cCI6MjA1ODQ4OTYxOH0.GbbZAhsGwDfPxpfsuLRJZ9h-mwoqNy0sojnUXPejXiM",
+        "EXPO_PUBLIC_BACKEND_URL": "https://moosii-cms-backend.onrender.com",
+        "EXPO_PUBLIC_FREEFORM_UPDATES_ENABLED": "false"
+      }
+    },
+
+    "financial-dev": {
+      "extends": "development",
+      "env": {
+        "APP_VARIANT": "financial",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://PLACEHOLDER-financial-project-ref.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "PLACEHOLDER_FINANCIAL_SUPABASE_ANON_KEY",
+        "EXPO_PUBLIC_BACKEND_URL": "https://PLACEHOLDER-moosii-financial-backend.onrender.com",
+        "EXPO_PUBLIC_FREEFORM_UPDATES_ENABLED": "false"
+      }
+    },
+    "financial": {
+      "extends": "preview",
+      "env": {
+        "APP_VARIANT": "financial",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://PLACEHOLDER-financial-project-ref.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "PLACEHOLDER_FINANCIAL_SUPABASE_ANON_KEY",
+        "EXPO_PUBLIC_BACKEND_URL": "https://PLACEHOLDER-moosii-financial-backend.onrender.com",
+        "EXPO_PUBLIC_FREEFORM_UPDATES_ENABLED": "false"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

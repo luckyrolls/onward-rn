@@ -83,8 +83,19 @@ await supabase.auth.verifyOtp({ email, token: code, type: 'email' });
 ```
 
 **Supabase project credentials** (PoC, anon-only):
-- URL: `https://szhihepbqzbbmxybluql.supabase.co`
-- Anon key: in `.env.local` as `EXPO_PUBLIC_SUPABASE_ANON_KEY`. The anon key is safe to bundle into the client — RLS is what protects data. **Never** put the service role key, JWT secret, or DB password in this repo.
+- Moosii URL: `https://szhihepbqzbbmxybluql.supabase.co`
+- Anon key: for local dev in `.env.local` as `EXPO_PUBLIC_SUPABASE_ANON_KEY`; for EAS builds in the per-profile `env` block of `eas.json` (`.env.local` is gitignored and never reaches EAS Build). The anon key is safe to bundle into the client — RLS is what protects data. **Never** put the service role key, JWT secret, or DB password in this repo or in `eas.json`.
+
+### App variants and builds
+
+The app ships as two variants from one codebase and one EAS project, selected by the `APP_VARIANT` env var (default `moosii`). `app.json` is the static base config; `app.config.ts` layers the variant identity on top: `name`, `scheme`, `ios.bundleIdentifier`, `android.package`. Nothing under `src/` reads the variant — which Supabase project and backend a build talks to is decided solely by the `EXPO_PUBLIC_*` values the EAS profile supplies.
+
+| variant | app id | scheme | EAS profiles |
+|---|---|---|---|
+| `moosii` | `com.moosii.app` | `moosii` | `moosii` (preview), `moosii-dev` (dev client) |
+| `financial` | `com.moosii.app.financial` | `moosii-financial` | `financial`, `financial-dev` — **stubs** with `PLACEHOLDER-…` env until the second Supabase project and backend deployment exist |
+
+Build with `npx eas-cli@latest build --profile <profile> --platform <ios|android>`. The base profiles `development` / `preview` / `production` carry no env and are not built directly. The financial build must target its own backend deployment: the backend verifies app JWTs against the single Supabase project it is configured with, so a Moosii backend rejects financial tokens with 401. See `README.md` for the full build how-to. Anything that must differ per build in the future (an entitlement, an infoPlist key, a config plugin) goes in the `IDENTITY` table in `app.config.ts`, keyed off the variant, so it always moves together with the bundle identifier.
 
 ### Tooling
 - ESLint + Prettier, default Expo config plus `@typescript-eslint/strict`.
