@@ -33,6 +33,13 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "c55619fb-c470-4ae5-9ea5-a4f6156d43bd"
+      }
+    },
+    "owner": "luckyrolls"
   }
 }
