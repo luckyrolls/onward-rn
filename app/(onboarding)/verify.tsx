@@ -15,6 +15,19 @@ import { supabase } from '@/lib/supabase';
 import { colors, typography, spacing, radius } from '@/theme';
 import { logger } from '@/lib/logger';
 
+// Postgres unique_violation, raised on the `user` insert when the email already belongs to
+// another profile (backend migration 079).
+const UNIQUE_VIOLATION = '23505';
+const USER_EMAIL_CONSTRAINT = 'user_email_key';
+
+// Match the constraint as well as the code, so only the email case gets the "account exists"
+// message. Any other unique violation on this insert keeps the generic handling rather than
+// telling a new user their account already exists.
+function isDuplicateEmail(err: { code?: string; message?: string; details?: string }): boolean {
+  if (err.code !== UNIQUE_VIOLATION) return false;
+  return `${err.message ?? ''} ${err.details ?? ''}`.includes(USER_EMAIL_CONSTRAINT);
+}
+
 export default function VerifyScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -62,10 +75,9 @@ export default function VerifyScreen() {
     // Warm the userId cache so info-screen mutations get the real userId immediately
     queryClient.setQueryData(['auth', 'userId'], userId);
 
-    // Only create a user row if one doesn't already exist.
-    // Check by id first (same auth user re-verifying), then by email (duplicate auth account).
-    // The old upsert({ onConflict: 'id' }) silently inserted duplicates because id had no
-    // unique constraint — this explicit check-then-insert replaces it.
+    // Only create a user row if one doesn't already exist for THIS auth user (same user
+    // re-verifying). The old upsert({ onConflict: 'id' }) silently inserted duplicates because
+    // id had no unique constraint — this explicit check-then-insert replaces it.
     const verifiedEmail = data.session?.user.email ?? email;
 
     const { data: existingById } = await (supabase
@@ -75,50 +87,65 @@ export default function VerifyScreen() {
       .maybeSingle() as any);
 
     if (!existingById) {
-      const { data: existingByEmail } = await (supabase
+      // No client-side email pre-check: RLS (backend migration 078) hides other users' rows, so
+      // looking one up by email always comes back empty. The duplicate-account guard lives in the
+      // database instead — UNIQUE (email) as `user_email_key` (migration 079) — and surfaces here
+      // as a 23505 on the insert.
+      const { error: insertError } = await (supabase
         .from('user')
-        .select('id')
-        .eq('email', verifiedEmail)
-        .maybeSingle() as any);
+        .insert({
+          id: userId,
+          email: verifiedEmail,
+          daily_reminder_time: '09:00',
+          onboarding_complete: false,
+        } as any) as any);
 
-      if (existingByEmail) {
-        // Email already exists under a different auth ID — duplicate account. Log and continue.
-        logger.captureException(
-          new Error('Duplicate auth account detected'),
-          { userId, email: verifiedEmail, existingId: existingByEmail.id, context: 'onboarding-insert' }
-        );
-      } else {
-        const { error: insertError } = await (supabase
-          .from('user')
-          .insert({
-            id: userId,
-            email: verifiedEmail,
-            daily_reminder_time: '09:00',
-            onboarding_complete: false,
-          } as any) as any);
-
-        if (insertError) {
-          logger.captureException(insertError, { userId, context: 'onboarding-insert' });
+      if (insertError) {
+        if (isDuplicateEmail(insertError)) {
+          // A second auth account for an email that already owns a profile. Same Sentry event
+          // as the old pre-check, so this stays one issue across the change.
+          logger.captureException(
+            new Error('Duplicate auth account detected'),
+            {
+              userId,
+              email: verifiedEmail,
+              context: 'onboarding-insert',
+              constraint: USER_EMAIL_CONSTRAINT,
+              details: insertError.details ?? null,
+            }
+          );
+          // Sign the new, profile-less session out. Left signed in, AuthGuard finds no own `user`
+          // row, holds its splash over this screen and the message is never seen. The userId
+          // cache warmed above must go with it.
+          await supabase.auth.signOut();
+          queryClient.removeQueries({ queryKey: ['auth', 'userId'] });
           setLoading(false);
-          setError('Failed to create your account. Please try again.');
+          setCode('');
+          setStep('email');
+          setError('An account with this email already exists — sign in with it.');
           return;
         }
 
-        const { error: configError } = await supabase
-          .from('user_configurations')
-          .insert({
-            user_id: userId,
-            mlp_limit: 20,
-            daily_limit: 20,
-            moosi_to_add: 0,
-            monthly_fee: 0,
-            yearly_fee: 0,
-            free_trial_days: 30,
-          });
+        logger.captureException(insertError, { userId, context: 'onboarding-insert' });
+        setLoading(false);
+        setError('Failed to create your account. Please try again.');
+        return;
+      }
 
-        if (configError) {
-          logger.captureException(configError, { userId, context: 'onboarding-config-insert' });
-        }
+      const { error: configError } = await supabase
+        .from('user_configurations')
+        .insert({
+          user_id: userId,
+          mlp_limit: 20,
+          daily_limit: 20,
+          moosi_to_add: 0,
+          monthly_fee: 0,
+          yearly_fee: 0,
+          free_trial_days: 30,
+        });
+
+      if (configError) {
+        logger.captureException(configError, { userId, context: 'onboarding-config-insert' });
       }
     }
 
