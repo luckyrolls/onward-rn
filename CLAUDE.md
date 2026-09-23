@@ -37,6 +37,16 @@ If you find yourself reaching for something out of scope, stop and surface it as
 
 ## 3. Tech stack
 
+### Repo map — which sibling does what
+
+| repo | what it is | relationship to this app |
+|---|---|---|
+| `moosii-rn` | **this repo** — the React Native / Expo mobile app | — |
+| `moosii-cms-backend` | Express/TypeScript service on Render. Owns MLP computation, content generation, migrations. | The app calls two of its endpoints (see below). Do not modify from this seat. |
+| `moosii-cms` | Vite/React admin SPA. Content authoring, approval, user inspector. | No relationship to the app at runtime; both read the same database. |
+| `moosii-reader` | **web lesson reader**, financial domain first, other domains later. A sibling product surface, not a port of this app. | Reads the same lesson content. Its surface contract is documented in `FINDINGS-app-surface.md` at this repo's root. |
+| `moosiiweb` | the **marketing site**. | **Not a product surface.** Nothing in it reads app data; don't reason about it as a client. |
+
 ### Backend (do not modify)
 - **Supabase (Postgres)** — system of record, RLS-enforced.
 - **Supabase Auth** — JWT-based, used directly from the client.
@@ -566,6 +576,18 @@ export const radius  = { sm: 6, md: 10, lg: 16, pill: 999 } as const;
 - **Comments:** explain *why*, not *what*. The code shows what; the comment explains the constraint or business rule.
 - **No console.log in committed code.** Use a tiny `logger` wrapper if needed.
 
+### Hold / go, and pushing
+
+Work is often committed locally and held until an explicit go. Because a push moves the
+whole branch, held commits ride along silently underneath whatever you were told to push.
+
+> **Before any push, list every commit on the branch that has not been pushed and confirm
+> each has its own go. If any is on hold, stop and ask — a push carries everything beneath
+> it.**
+
+`git log --oneline origin/main..main` is the list. Reporting it afterwards is too late:
+the decision belongs to whoever is holding the work, before the push, not in the recap.
+
 ---
 
 ## 8. What to do when asked to do something out of scope
@@ -622,10 +644,12 @@ Items deferred that should be addressed before production release. Record here a
   proxy for recency. Confirm whether a `created_at` timestamp column exists on the table; if
   so, switch to `.order('created_at', { ascending: false })` for correct chronological order.
 
-- **Image URL format** — unknown whether `lessons.image_url`, `segments.image_url`, and
-  `sub_segments.image` are absolute HTTPS URLs or Supabase Storage bucket paths. If paths,
-  every `<Image source={{ uri: ... }}>` call needs to be wrapped with
-  `supabase.storage.from(bucket).getPublicUrl(path)`. Confirm with Idan before shipping.
+- ~~**Image URL format**~~ — **CLOSED.** Per the backend's `api-contract.md`,
+  `sub_segments.image` is a foreign key to `image_assets.url`, and `approve_content_image`
+  writes the **public** URL into that column. Clients therefore always receive a loadable
+  absolute URL, and no `supabase.storage.from(bucket).getPublicUrl(path)` wrapping is
+  needed anywhere — including in a web reader. The app passes these values straight to
+  `<Image source={{ uri: ... }}>` and that is correct.
 
 - **Video support in segments** — `segments.video_url` column exists but is out of scope for
   the PoC. Before building, confirm: (a) is this in scope for v1, and (b) what is the video
