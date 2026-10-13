@@ -48,7 +48,6 @@ export default function QuizScreen() {
             lessonName: lesson.lessonName,
             description: lesson.description,
             withQuiz: true,
-            points: lesson.points,
           },
           {
             onSuccess: ({ wasAlreadyCompleted }) => {

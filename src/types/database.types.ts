@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "12.2.3 (519615d)"
+    PostgrestVersion: "12.2.3"
   }
   public: {
     Tables: {
@@ -289,6 +289,24 @@ export type Database = {
           },
         ]
       }
+      app_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: string
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          value: string
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: string
+        }
+        Relationships: []
+      }
       articles: {
         Row: {
           author_name: string | null
@@ -479,7 +497,7 @@ export type Database = {
           item_type: string | null
           lesson_id: string | null
           questionnaire_id: string | null
-          score: number
+          score: number | null
           task_image: string | null
           updated_at: string | null
           user_id: string
@@ -495,7 +513,7 @@ export type Database = {
           item_type?: string | null
           lesson_id?: string | null
           questionnaire_id?: string | null
-          score?: number
+          score?: number | null
           task_image?: string | null
           updated_at?: string | null
           user_id: string
@@ -511,7 +529,7 @@ export type Database = {
           item_type?: string | null
           lesson_id?: string | null
           questionnaire_id?: string | null
-          score?: number
+          score?: number | null
           task_image?: string | null
           updated_at?: string | null
           user_id?: string
@@ -538,6 +556,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "lessons"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "completed_items_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons_review_status"
+            referencedColumns: ["lesson_id"]
           },
           {
             foreignKeyName: "completed_items_lesson_id_fkey"
@@ -635,6 +660,7 @@ export type Database = {
           entity_id: string
           entity_type: string
           id: string
+          reason: string | null
         }
         Insert: {
           action: string
@@ -644,6 +670,7 @@ export type Database = {
           entity_id: string
           entity_type: string
           id?: string
+          reason?: string | null
         }
         Update: {
           action?: string
@@ -652,6 +679,37 @@ export type Database = {
           created_at?: string
           entity_id?: string
           entity_type?: string
+          id?: string
+          reason?: string | null
+        }
+        Relationships: []
+      }
+      content_edits: {
+        Row: {
+          actor_id: string
+          actor_role: string
+          created_at: string
+          entity_id: string
+          entity_type: string
+          fields: string[]
+          id: string
+        }
+        Insert: {
+          actor_id: string
+          actor_role: string
+          created_at?: string
+          entity_id: string
+          entity_type: string
+          fields: string[]
+          id?: string
+        }
+        Update: {
+          actor_id?: string
+          actor_role?: string
+          created_at?: string
+          entity_id?: string
+          entity_type?: string
+          fields?: string[]
           id?: string
         }
         Relationships: []
@@ -741,6 +799,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "lessons"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_findings_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons_review_status"
+            referencedColumns: ["lesson_id"]
           },
           {
             foreignKeyName: "content_findings_lesson_id_fkey"
@@ -893,6 +958,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "lessons"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_images_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons_review_status"
+            referencedColumns: ["lesson_id"]
           },
           {
             foreignKeyName: "content_images_lesson_id_fkey"
@@ -1150,6 +1222,7 @@ export type Database = {
           child_id: string | null
           correlation_id: string | null
           created_at: string
+          downgraded_from: string | null
           event_id: string | null
           evidence_span: string | null
           id: string
@@ -1161,6 +1234,7 @@ export type Database = {
           child_id?: string | null
           correlation_id?: string | null
           created_at?: string
+          downgraded_from?: string | null
           event_id?: string | null
           evidence_span?: string | null
           id?: string
@@ -1172,6 +1246,7 @@ export type Database = {
           child_id?: string | null
           correlation_id?: string | null
           created_at?: string
+          downgraded_from?: string | null
           event_id?: string | null
           evidence_span?: string | null
           id?: string
@@ -1218,6 +1293,222 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      fact_entry_map: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          fact_key: string
+          id: string
+          lesson_id: string | null
+          segment_id: string | null
+          value: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          fact_key: string
+          id?: string
+          lesson_id?: string | null
+          segment_id?: string | null
+          value: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          fact_key?: string
+          id?: string
+          lesson_id?: string | null
+          segment_id?: string | null
+          value?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fact_entry_map_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lesson_questions"
+            referencedColumns: ["parent_lesson_id"]
+          },
+          {
+            foreignKeyName: "fact_entry_map_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lesson_segment_counts_with_track"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fact_entry_map_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fact_entry_map_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons_review_status"
+            referencedColumns: ["lesson_id"]
+          },
+          {
+            foreignKeyName: "fact_entry_map_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons_with_track_name"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fact_entry_map_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "v_lesson_details"
+            referencedColumns: ["lesson_id"]
+          },
+          {
+            foreignKeyName: "fact_entry_map_segment_id_fkey"
+            columns: ["segment_id"]
+            isOneToOne: false
+            referencedRelation: "lesson_questions"
+            referencedColumns: ["parent_segment_id"]
+          },
+          {
+            foreignKeyName: "fact_entry_map_segment_id_fkey"
+            columns: ["segment_id"]
+            isOneToOne: false
+            referencedRelation: "segments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fact_entry_map_segment_id_fkey"
+            columns: ["segment_id"]
+            isOneToOne: false
+            referencedRelation: "user_segment_progress"
+            referencedColumns: ["segment_id"]
+          },
+          {
+            foreignKeyName: "fact_entry_map_segment_id_fkey"
+            columns: ["segment_id"]
+            isOneToOne: false
+            referencedRelation: "v_segment_details"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fact_entry_map_value_fkey"
+            columns: ["fact_key", "value"]
+            isOneToOne: true
+            referencedRelation: "fact_values"
+            referencedColumns: ["fact_key", "value"]
+          },
+        ]
+      }
+      fact_keys: {
+        Row: {
+          created_at: string
+          description: string | null
+          fact_key: string
+          kind: string
+          label: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          fact_key: string
+          kind: string
+          label: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          fact_key?: string
+          kind?: string
+          label?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      fact_track_rules: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          fact_key: string
+          id: string
+          track_id: string
+          value: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          fact_key: string
+          id?: string
+          track_id: string
+          value: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          fact_key?: string
+          id?: string
+          track_id?: string
+          value?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fact_track_rules_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: false
+            referencedRelation: "tracks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fact_track_rules_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: false
+            referencedRelation: "v_lesson_details"
+            referencedColumns: ["track_id"]
+          },
+          {
+            foreignKeyName: "fact_track_rules_value_fkey"
+            columns: ["fact_key", "value"]
+            isOneToOne: false
+            referencedRelation: "fact_values"
+            referencedColumns: ["fact_key", "value"]
+          },
+        ]
+      }
+      fact_values: {
+        Row: {
+          created_at: string
+          fact_key: string
+          label: string
+          sort_order: number
+          value: string
+        }
+        Insert: {
+          created_at?: string
+          fact_key: string
+          label: string
+          sort_order?: number
+          value: string
+        }
+        Update: {
+          created_at?: string
+          fact_key?: string
+          label?: string
+          sort_order?: number
+          value?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fact_values_fact_key_fkey"
+            columns: ["fact_key"]
+            isOneToOne: false
+            referencedRelation: "fact_keys"
+            referencedColumns: ["fact_key"]
+          },
+        ]
       }
       faqs: {
         Row: {
@@ -1572,6 +1863,193 @@ export type Database = {
         }
         Relationships: []
       }
+      health_detections: {
+        Row: {
+          band: string | null
+          child_age_months: number | null
+          child_id: string | null
+          correlation_id: string | null
+          created_at: string
+          event_id: string | null
+          findings: Json
+          id: string
+          matched_rule_ids: string[]
+          parse_failed: boolean
+          rules_version: string | null
+          unknown_flags: string[]
+          unmatched_flags: string[]
+          user_id: string
+        }
+        Insert: {
+          band?: string | null
+          child_age_months?: number | null
+          child_id?: string | null
+          correlation_id?: string | null
+          created_at?: string
+          event_id?: string | null
+          findings?: Json
+          id?: string
+          matched_rule_ids?: string[]
+          parse_failed?: boolean
+          rules_version?: string | null
+          unknown_flags?: string[]
+          unmatched_flags?: string[]
+          user_id: string
+        }
+        Update: {
+          band?: string | null
+          child_age_months?: number | null
+          child_id?: string | null
+          correlation_id?: string | null
+          created_at?: string
+          event_id?: string | null
+          findings?: Json
+          id?: string
+          matched_rule_ids?: string[]
+          parse_failed?: boolean
+          rules_version?: string | null
+          unknown_flags?: string[]
+          unmatched_flags?: string[]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_detections_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "user_update_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      health_red_flags: {
+        Row: {
+          created_at: string
+          description: string
+          is_active: boolean
+          is_provisional: boolean
+          key: string
+          label: string
+          source_ref: string | null
+          updated_at: string
+          uses_duration: boolean
+          uses_temperature: boolean
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          is_active?: boolean
+          is_provisional?: boolean
+          key: string
+          label: string
+          source_ref?: string | null
+          updated_at?: string
+          uses_duration?: boolean
+          uses_temperature?: boolean
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          is_active?: boolean
+          is_provisional?: boolean
+          key?: string
+          label?: string
+          source_ref?: string | null
+          updated_at?: string
+          uses_duration?: boolean
+          uses_temperature?: boolean
+        }
+        Relationships: []
+      }
+      health_responses: {
+        Row: {
+          band: string
+          created_at: string
+          id: string
+          is_provisional: boolean
+          message: string
+          resources: Json
+          updated_at: string
+        }
+        Insert: {
+          band: string
+          created_at?: string
+          id?: string
+          is_provisional?: boolean
+          message: string
+          resources?: Json
+          updated_at?: string
+        }
+        Update: {
+          band?: string
+          created_at?: string
+          id?: string
+          is_provisional?: boolean
+          message?: string
+          resources?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      health_urgency_rules: {
+        Row: {
+          band: string
+          created_at: string
+          id: string
+          is_active: boolean
+          is_provisional: boolean
+          max_age_months: number | null
+          min_age_months: number
+          min_duration_hours: number | null
+          min_temperature_c: number | null
+          notes: string | null
+          red_flag_key: string
+          rule_key: string
+          source_ref: string
+          updated_at: string
+        }
+        Insert: {
+          band: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          is_provisional?: boolean
+          max_age_months?: number | null
+          min_age_months?: number
+          min_duration_hours?: number | null
+          min_temperature_c?: number | null
+          notes?: string | null
+          red_flag_key: string
+          rule_key: string
+          source_ref: string
+          updated_at?: string
+        }
+        Update: {
+          band?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          is_provisional?: boolean
+          max_age_months?: number | null
+          min_age_months?: number
+          min_duration_hours?: number | null
+          min_temperature_c?: number | null
+          notes?: string | null
+          red_flag_key?: string
+          rule_key?: string
+          source_ref?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_urgency_rules_flag_fkey"
+            columns: ["red_flag_key"]
+            isOneToOne: false
+            referencedRelation: "health_red_flags"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
       image_assets: {
         Row: {
           bucket: string
@@ -1713,6 +2191,13 @@ export type Database = {
             foreignKeyName: "lesson_source_documents_lesson_id_fkey"
             columns: ["lesson_id"]
             isOneToOne: false
+            referencedRelation: "lessons_review_status"
+            referencedColumns: ["lesson_id"]
+          },
+          {
+            foreignKeyName: "lesson_source_documents_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
             referencedRelation: "lessons_with_track_name"
             referencedColumns: ["id"]
           },
@@ -1780,6 +2265,13 @@ export type Database = {
             foreignKeyName: "lesson_tags_lesson_id_fkey"
             columns: ["lesson_id"]
             isOneToOne: false
+            referencedRelation: "lessons_review_status"
+            referencedColumns: ["lesson_id"]
+          },
+          {
+            foreignKeyName: "lesson_tags_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
             referencedRelation: "lessons_with_track_name"
             referencedColumns: ["id"]
           },
@@ -1820,7 +2312,8 @@ export type Database = {
           image_url: string | null
           internal_name: string | null
           is_published: boolean | null
-          lesson_name: string | null
+          kind: string
+          lesson_name: string
           max_child_age: number | null
           max_questionnaire_score_range: number | null
           min_child_age: number | null
@@ -1831,8 +2324,6 @@ export type Database = {
           quiz_onboarding_image: string
           quiz_onboarding_text: string
           safety_sensitive: boolean
-          segment_status: string | null
-          status: string | null
           task_image: string | null
           time: number | null
           topic_id: string | null
@@ -1854,7 +2345,8 @@ export type Database = {
           image_url?: string | null
           internal_name?: string | null
           is_published?: boolean | null
-          lesson_name?: string | null
+          kind?: string
+          lesson_name?: string
           max_child_age?: number | null
           max_questionnaire_score_range?: number | null
           min_child_age?: number | null
@@ -1865,8 +2357,6 @@ export type Database = {
           quiz_onboarding_image?: string
           quiz_onboarding_text?: string
           safety_sensitive?: boolean
-          segment_status?: string | null
-          status?: string | null
           task_image?: string | null
           time?: number | null
           topic_id?: string | null
@@ -1888,7 +2378,8 @@ export type Database = {
           image_url?: string | null
           internal_name?: string | null
           is_published?: boolean | null
-          lesson_name?: string | null
+          kind?: string
+          lesson_name?: string
           max_child_age?: number | null
           max_questionnaire_score_range?: number | null
           min_child_age?: number | null
@@ -1899,8 +2390,6 @@ export type Database = {
           quiz_onboarding_image?: string
           quiz_onboarding_text?: string
           safety_sensitive?: boolean
-          segment_status?: string | null
-          status?: string | null
           task_image?: string | null
           time?: number | null
           topic_id?: string | null
@@ -1994,6 +2483,55 @@ export type Database = {
           name?: string
         }
         Relationships: []
+      }
+      moosie_awards: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          reason: string
+          source_id: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          reason: string
+          source_id: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          reason?: string
+          source_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "moosie_awards_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "suggested_groups"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "moosie_awards_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "moosie_awards_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_mlp_data"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       new_user_tracks: {
         Row: {
@@ -2492,6 +3030,7 @@ export type Database = {
       questionnaire: {
         Row: {
           age: number | null
+          age_max: number | null
           created_at: string
           defer_days: number | null
           defer_topic: string | null
@@ -2513,6 +3052,7 @@ export type Database = {
         }
         Insert: {
           age?: number | null
+          age_max?: number | null
           created_at?: string
           defer_days?: number | null
           defer_topic?: string | null
@@ -2534,6 +3074,7 @@ export type Database = {
         }
         Update: {
           age?: number | null
+          age_max?: number | null
           created_at?: string
           defer_days?: number | null
           defer_topic?: string | null
@@ -2605,7 +3146,6 @@ export type Database = {
           created_at: string
           id: string
           milestone_id: string | null
-          repeat_after_days: number | null
           tag_id: string | null
           track_id: string | null
           updated_at: string
@@ -2616,7 +3156,6 @@ export type Database = {
           created_at?: string
           id?: string
           milestone_id?: string | null
-          repeat_after_days?: number | null
           tag_id?: string | null
           track_id?: string | null
           updated_at?: string
@@ -2627,7 +3166,6 @@ export type Database = {
           created_at?: string
           id?: string
           milestone_id?: string | null
-          repeat_after_days?: number | null
           tag_id?: string | null
           track_id?: string | null
           updated_at?: string
@@ -2683,6 +3221,7 @@ export type Database = {
           created_at: string
           id: string
           question_id: string | null
+          repeat_after_days: number | null
           response: string | null
           score: number | null
           updated_at: string | null
@@ -2692,6 +3231,7 @@ export type Database = {
           created_at?: string
           id?: string
           question_id?: string | null
+          repeat_after_days?: number | null
           response?: string | null
           score?: number | null
           updated_at?: string | null
@@ -2701,6 +3241,7 @@ export type Database = {
           created_at?: string
           id?: string
           question_id?: string | null
+          repeat_after_days?: number | null
           response?: string | null
           score?: number | null
           updated_at?: string | null
@@ -3004,6 +3545,13 @@ export type Database = {
             foreignKeyName: "questions_lesson_id_fkey"
             columns: ["lesson_id"]
             isOneToOne: false
+            referencedRelation: "lessons_review_status"
+            referencedColumns: ["lesson_id"]
+          },
+          {
+            foreignKeyName: "questions_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
             referencedRelation: "lessons_with_track_name"
             referencedColumns: ["id"]
           },
@@ -3210,6 +3758,13 @@ export type Database = {
             foreignKeyName: "quiz_response_lesson_id_fkey"
             columns: ["lesson_id"]
             isOneToOne: false
+            referencedRelation: "lessons_review_status"
+            referencedColumns: ["lesson_id"]
+          },
+          {
+            foreignKeyName: "quiz_response_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
             referencedRelation: "lessons_with_track_name"
             referencedColumns: ["id"]
           },
@@ -3282,6 +3837,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "lessons"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quiz_user_progress_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons_review_status"
+            referencedColumns: ["lesson_id"]
           },
           {
             foreignKeyName: "quiz_user_progress_lesson_id_fkey"
@@ -3532,7 +4094,6 @@ export type Database = {
           created_at: string
           created_by: string | null
           description: string | null
-          edited: boolean | null
           full_prompt: string | null
           id: string
           image_prompt: string | null
@@ -3558,7 +4119,6 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
-          edited?: boolean | null
           full_prompt?: string | null
           id?: string
           image_prompt?: string | null
@@ -3584,7 +4144,6 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
-          edited?: boolean | null
           full_prompt?: string | null
           id?: string
           image_prompt?: string | null
@@ -3623,6 +4182,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "lessons"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "segments_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons_review_status"
+            referencedColumns: ["lesson_id"]
           },
           {
             foreignKeyName: "segments_lesson_id_fkey"
@@ -3727,6 +4293,13 @@ export type Database = {
             foreignKeyName: "starred_items_lesson_id_fkey"
             columns: ["lesson_id"]
             isOneToOne: false
+            referencedRelation: "lessons_review_status"
+            referencedColumns: ["lesson_id"]
+          },
+          {
+            foreignKeyName: "starred_items_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
             referencedRelation: "lessons_with_track_name"
             referencedColumns: ["id"]
           },
@@ -3799,41 +4372,53 @@ export type Database = {
         Row: {
           content: string | null
           created_at: string
+          created_by: string | null
           id: string
           image: string | null
           image_path: string | null
           image_prompt: string | null
           layout_top: string | null
+          review_state: string
           seg_id: string | null
           sequence: number | null
           title: string | null
           tone_id: string | null
+          updated_at: string | null
+          updated_by: string | null
         }
         Insert: {
           content?: string | null
           created_at?: string
+          created_by?: string | null
           id?: string
           image?: string | null
           image_path?: string | null
           image_prompt?: string | null
           layout_top?: string | null
+          review_state?: string
           seg_id?: string | null
           sequence?: number | null
           title?: string | null
           tone_id?: string | null
+          updated_at?: string | null
+          updated_by?: string | null
         }
         Update: {
           content?: string | null
           created_at?: string
+          created_by?: string | null
           id?: string
           image?: string | null
           image_path?: string | null
           image_prompt?: string | null
           layout_top?: string | null
+          review_state?: string
           seg_id?: string | null
           sequence?: number | null
           title?: string | null
           tone_id?: string | null
+          updated_at?: string | null
+          updated_by?: string | null
         }
         Relationships: [
           {
@@ -4123,7 +4708,7 @@ export type Database = {
           track_name: string | null
           track_type: string | null
           updated_at: string | null
-          weight: number | null
+          weight: number
         }
         Insert: {
           archived_at?: string | null
@@ -4137,7 +4722,7 @@ export type Database = {
           track_name?: string | null
           track_type?: string | null
           updated_at?: string | null
-          weight?: number | null
+          weight?: number
         }
         Update: {
           archived_at?: string | null
@@ -4151,7 +4736,7 @@ export type Database = {
           track_name?: string | null
           track_type?: string | null
           updated_at?: string | null
-          weight?: number | null
+          weight?: number
         }
         Relationships: []
       }
@@ -4236,6 +4821,8 @@ export type Database = {
           birth_date: string
           birth_month: number | null
           birth_year: number | null
+          can_approve_clinical: boolean
+          can_review_editorial: boolean
           chats_in_app_notifications: boolean
           chats_push_notifications: boolean
           comments_in_app_notifications: boolean
@@ -4282,6 +4869,8 @@ export type Database = {
           birth_date?: string
           birth_month?: number | null
           birth_year?: number | null
+          can_approve_clinical?: boolean
+          can_review_editorial?: boolean
           chats_in_app_notifications?: boolean
           chats_push_notifications?: boolean
           comments_in_app_notifications?: boolean
@@ -4328,6 +4917,8 @@ export type Database = {
           birth_date?: string
           birth_month?: number | null
           birth_year?: number | null
+          can_approve_clinical?: boolean
+          can_review_editorial?: boolean
           chats_in_app_notifications?: boolean
           chats_push_notifications?: boolean
           comments_in_app_notifications?: boolean
@@ -4481,6 +5072,47 @@ export type Database = {
           },
         ]
       }
+      user_facts: {
+        Row: {
+          created_at: string
+          fact_key: string
+          id: string
+          observed_at: string
+          source: string
+          source_ref: string | null
+          user_id: string
+          value: string
+        }
+        Insert: {
+          created_at?: string
+          fact_key: string
+          id?: string
+          observed_at?: string
+          source: string
+          source_ref?: string | null
+          user_id: string
+          value: string
+        }
+        Update: {
+          created_at?: string
+          fact_key?: string
+          id?: string
+          observed_at?: string
+          source?: string
+          source_ref?: string | null
+          user_id?: string
+          value?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_facts_value_fkey"
+            columns: ["fact_key", "value"]
+            isOneToOne: false
+            referencedRelation: "fact_values"
+            referencedColumns: ["fact_key", "value"]
+          },
+        ]
+      }
       user_lesson_progress: {
         Row: {
           created_at: string
@@ -4527,6 +5159,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "lessons"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_lesson_progress_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons_review_status"
+            referencedColumns: ["lesson_id"]
           },
           {
             foreignKeyName: "user_lesson_progress_lesson_id_fkey"
@@ -5348,6 +5987,7 @@ export type Database = {
           correlation_id: string | null
           created_at: string
           distress_tier: string | null
+          health_band: string | null
           id: string
           processing_status: string
           raw_text: string
@@ -5359,6 +5999,7 @@ export type Database = {
           correlation_id?: string | null
           created_at?: string
           distress_tier?: string | null
+          health_band?: string | null
           id?: string
           processing_status?: string
           raw_text: string
@@ -5370,6 +6011,7 @@ export type Database = {
           correlation_id?: string | null
           created_at?: string
           distress_tier?: string | null
+          health_band?: string | null
           id?: string
           processing_status?: string
           raw_text?: string
@@ -5653,6 +6295,13 @@ export type Database = {
             foreignKeyName: "questions_lesson_id_fkey"
             columns: ["lesson_id"]
             isOneToOne: false
+            referencedRelation: "lessons_review_status"
+            referencedColumns: ["lesson_id"]
+          },
+          {
+            foreignKeyName: "questions_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
             referencedRelation: "lessons_with_track_name"
             referencedColumns: ["id"]
           },
@@ -5708,12 +6357,67 @@ export type Database = {
           min_questionnaire_score_range: number | null
           priority: number | null
           segment_count: number | null
-          segment_status: string | null
-          status: string | null
           time: number | null
           track_id: string | null
           track_name: string | null
           with_quiz: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lessons_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: false
+            referencedRelation: "tracks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lessons_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: false
+            referencedRelation: "v_lesson_details"
+            referencedColumns: ["track_id"]
+          },
+        ]
+      }
+      lessons_review_status: {
+        Row: {
+          archived_at: string | null
+          cards_awaiting_clinical: number | null
+          cards_awaiting_editorial: number | null
+          cards_total: number | null
+          content_last_edited_at: string | null
+          content_state: string | null
+          is_published: boolean | null
+          lesson_id: string | null
+          lesson_name: string | null
+          quiz_questions_unapproved: number | null
+          track_id: string | null
+        }
+        Insert: {
+          archived_at?: string | null
+          cards_awaiting_clinical?: never
+          cards_awaiting_editorial?: never
+          cards_total?: never
+          content_last_edited_at?: never
+          content_state?: never
+          is_published?: boolean | null
+          lesson_id?: string | null
+          lesson_name?: string | null
+          quiz_questions_unapproved?: never
+          track_id?: string | null
+        }
+        Update: {
+          archived_at?: string | null
+          cards_awaiting_clinical?: never
+          cards_awaiting_editorial?: never
+          cards_total?: never
+          content_last_edited_at?: never
+          content_state?: never
+          is_published?: boolean | null
+          lesson_id?: string | null
+          lesson_name?: string | null
+          quiz_questions_unapproved?: never
+          track_id?: string | null
         }
         Relationships: [
           {
@@ -5746,8 +6450,6 @@ export type Database = {
           min_child_age: number | null
           min_questionnaire_score_range: number | null
           priority: number | null
-          segment_status: string | null
-          status: string | null
           time: number | null
           track_id: string | null
           track_name: string | null
@@ -5864,71 +6566,7 @@ export type Database = {
           track_id: string | null
           user_id: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "completed_items_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "suggested_groups"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "completed_items_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "user"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "completed_items_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "user_mlp_data"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "questionnaire_response_questionnaire_id_fkey"
-            columns: ["questionnaire_id"]
-            isOneToOne: false
-            referencedRelation: "questionnaire"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "questionnaire_response_questionnaire_id_fkey"
-            columns: ["questionnaire_id"]
-            isOneToOne: false
-            referencedRelation: "questionnaire_with_track_name"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "questionnaire_response_tag_id_fkey"
-            columns: ["tag_id"]
-            isOneToOne: false
-            referencedRelation: "tags"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "questionnaire_response_tag_id_fkey"
-            columns: ["tag_id"]
-            isOneToOne: false
-            referencedRelation: "v_lesson_tag_details"
-            referencedColumns: ["tag_id"]
-          },
-          {
-            foreignKeyName: "questionnaire_response_track_id_fkey"
-            columns: ["track_id"]
-            isOneToOne: false
-            referencedRelation: "tracks"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "questionnaire_response_track_id_fkey"
-            columns: ["track_id"]
-            isOneToOne: false
-            referencedRelation: "v_lesson_details"
-            referencedColumns: ["track_id"]
-          },
-        ]
+        Relationships: []
       }
       questionnaire_user_score: {
         Row: {
@@ -6078,6 +6716,13 @@ export type Database = {
             foreignKeyName: "segments_lesson_id_fkey"
             columns: ["lesson_id"]
             isOneToOne: false
+            referencedRelation: "lessons_review_status"
+            referencedColumns: ["lesson_id"]
+          },
+          {
+            foreignKeyName: "segments_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
             referencedRelation: "lessons_with_track_name"
             referencedColumns: ["id"]
           },
@@ -6148,6 +6793,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "lessons"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "segments_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons_review_status"
+            referencedColumns: ["lesson_id"]
           },
           {
             foreignKeyName: "segments_lesson_id_fkey"
@@ -6266,6 +6918,26 @@ export type Database = {
           weight: number | null
         }
         Relationships: []
+      }
+      user_facts_latest: {
+        Row: {
+          fact_key: string | null
+          observation_id: string | null
+          observed_at: string | null
+          source: string | null
+          source_ref: string | null
+          user_id: string | null
+          value: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_facts_value_fkey"
+            columns: ["fact_key", "value"]
+            isOneToOne: false
+            referencedRelation: "fact_values"
+            referencedColumns: ["fact_key", "value"]
+          },
+        ]
       }
       user_feed_posts: {
         Row: {
@@ -6420,6 +7092,13 @@ export type Database = {
             foreignKeyName: "segments_lesson_id_fkey"
             columns: ["lesson_id"]
             isOneToOne: false
+            referencedRelation: "lessons_review_status"
+            referencedColumns: ["lesson_id"]
+          },
+          {
+            foreignKeyName: "segments_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
             referencedRelation: "lessons_with_track_name"
             referencedColumns: ["id"]
           },
@@ -6492,7 +7171,6 @@ export type Database = {
           lesson_name: string | null
           max_child_age: number | null
           min_child_age: number | null
-          status: string | null
           tags: string | null
           time: number | null
           track_id: string | null
@@ -6529,6 +7207,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "lessons"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_tags_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons_review_status"
+            referencedColumns: ["lesson_id"]
           },
           {
             foreignKeyName: "lesson_tags_lesson_id_fkey"
@@ -6596,6 +7281,13 @@ export type Database = {
             foreignKeyName: "segments_lesson_id_fkey"
             columns: ["lesson_id"]
             isOneToOne: false
+            referencedRelation: "lessons_review_status"
+            referencedColumns: ["lesson_id"]
+          },
+          {
+            foreignKeyName: "segments_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
             referencedRelation: "lessons_with_track_name"
             referencedColumns: ["id"]
           },
@@ -6641,6 +7333,7 @@ export type Database = {
       create_lessons_with_segments: {
         Args: { p_lessons: Json }
         Returns: {
+          created: boolean
           description: string
           id: string
           lesson_name: string
@@ -6648,10 +7341,16 @@ export type Database = {
       }
       is_admin: { Args: never; Returns: boolean }
       is_super_admin: { Args: never; Returns: boolean }
+      lesson_with_quiz_derive: {
+        Args: { p_lesson_id: string }
+        Returns: boolean
+      }
+      reader_lesson_visible: { Args: { p_lesson_id: string }; Returns: boolean }
       rebuild_user_mlp: {
         Args: { p_items: Json; p_user_id: string }
         Returns: number
       }
+      recompute_seg_status: { Args: { p_seg_id: string }; Returns: string }
       renumber_track_priorities: {
         Args: { p_ordered_ids: string[]; p_track_id: string }
         Returns: undefined
@@ -6659,6 +7358,25 @@ export type Database = {
       renumber_track_priority_order: {
         Args: { p_ordered_ids: string[] }
         Returns: undefined
+      }
+      set_card_review_state: {
+        Args: {
+          p_actor: string
+          p_card_ids: string[]
+          p_from_state: string
+          p_new_state: string
+          p_seg_id: string
+        }
+        Returns: Json
+      }
+      set_lesson_published: {
+        Args: {
+          p_actor_id: string
+          p_actor_role: string
+          p_lesson_id: string
+          p_published: boolean
+        }
+        Returns: Json
       }
       unapprove_segment_bundle: { Args: { p_seg_id: string }; Returns: Json }
       user_active_tracks_for_user: {
@@ -6704,12 +7422,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -6733,11 +7451,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -6758,11 +7476,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -6783,11 +7501,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -6800,11 +7518,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }

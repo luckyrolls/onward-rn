@@ -341,11 +341,14 @@ Completion fires at different points depending on whether the lesson has a quiz:
 
 `useCompleteLesson` handles both cases:
 
-1. **Check prior completion** — reads `user_lesson_progress` first. If `is_completed` is already `true` (`wasAlreadyCompleted`), skips the `completed_items` insert and skips the Moosies award. This prevents gaming by replaying lessons.
+1. **Check prior completion** — reads **`completed_items`** for `(user_id, item_id, item_type='lesson')` (`useCompleteLesson.ts:24-27`). This is deliberately **not** `user_lesson_progress`: that flag proved unreliable, because if it was set while `completed_items` was missing (e.g. a row deleted in testing) the insert was skipped and the item stayed on the MLP forever. `completed_items` is the same source of truth the MLP view anti-joins on.
 2. **Upsert** `user_lesson_progress` with `is_completed: true`.
-3. **Insert** `completed_items` (first completion only) — this is what makes the item disappear from `user_mlp_not_completed`.
-4. **Award Moosies** (first completion only, if `lesson.points > 0`) — adds `points` to `user.moosies`.
-5. **Invalidate** `['mlp', 'upcoming', userId]` and `['completed', userId]`.
+3. **Insert** `completed_items` (first completion only) — this is what makes the item disappear from `user_mlp_not_completed`, **and it is what pays the user** (see below).
+4. **Invalidate** `['mlp','upcoming']`, `['completed']`, `['streak']` and `['userProfile']` — the last one so the balance the server computed replaces whatever was on screen.
+
+**Moosies are awarded server-side only.** An AFTER INSERT trigger on `completed_items` pays the award in the same transaction and records it in the `moosie_awards` ledger, keyed `UNIQUE (reason, source_id)` so a completion pays at most once (backend migration 111). **The client must never write `user.moosies` and never insert `moosie_awards`** — it writes the completion and reads the balance back. `user.moosies` is the running ledger balance. Amounts: a lesson pays `lessons.points` but **0 when `lessons.kind = 'activity'`**; a questionnaire pays `questionnaire.points`; `user_configurations.moosi_to_add` applies only when the item's points are NULL.
+
+**A lesson can only be completed once.** `completed_items_user_lesson_unique` is a partial unique index, `UNIQUE (user_id, lesson_id) WHERE item_type = 'lesson'`, so a second insert fails with **23505**. Step 1 normally prevents that, so 23505 only happens on a race — and it means the row exists. `useCompleteLesson` treats it as "already completed": no error surfaced, same success path. A **recurring check-in is different** — it has no such index and pays on every new completion row, because each row is a new award source.
 
 The client does **not** delete from `user_mlp` and does **not** compute the next item — the backend server handles queue rotation.
 
@@ -427,13 +430,14 @@ WHERE ci.score >= qr.score_min_range AND ci.score <= qr.score_max_range
 
 #### Questionnaire completion flow (`useFinishQuestionnaire`)
 
-1. **Check prior completion** — reads `user_questionnaire_progress.complete` first. If already `true`, skips Moosies award (prevents gaming).
-2. **UPSERT** `user_questionnaire_progress` — `complete = true`, `questions_answered = total`. Load-bearing; throw on error.
-3. **Compute `totalScore`** — sum of `score` from selected answers. `0` if `is_score_based = false` (no track effect).
-4. **INSERT** `completed_items` with `score = totalScore` — this is what drives `questionnaire_responses_tracks`. Also ensures the item disappears from the MLP list immediately. Load-bearing; throw on error.
-5. **Award Moosies** (first completion only, if `questionnaire.points > 0`) — best-effort, errors logged.
-6. **POST** `triggerMlpRecompute(userId)` — calls the backend's app-facing `POST /mlp/recompute` (JWT-auth, empty body — user derived from token, synchronous). The backend reads `user_active_tracks` (derived from `questionnaire_responses_tracks`) and rebuilds `user_mlp`. Fires **after** the `completed_items` insert (step 4) so the new score is reflected first. Best-effort: log and continue on failure.
-7. **invalidateQueries** `['mlp', 'upcoming', userId]` — triggers immediate refetch on the home tab.
+1. **UPSERT** `user_questionnaire_progress` — `complete = true`, `questions_answered = total`. Load-bearing; throw on error.
+2. **Persist per-answer selections** — one batch insert into `questionnaire_user_answers`, one row per answered question. Load-bearing, and deliberately **before** `completed_items`: a completion carrying a score but no answer rows would silently break per-answer routing later.
+3. **Compute `totalScore`** — sum of `score` from selected answers. `0` for check-ins (no summed-score semantics).
+4. **INSERT** `completed_items` with `score = totalScore` — this is what drives `questionnaire_responses_tracks`, what makes the item disappear from the MLP list, **and what pays the Moosies award** (server-side trigger; see §5.4). Load-bearing; throw on error.
+5. **POST** `triggerMlpRecompute(userId)` — calls the backend's app-facing `POST /mlp/recompute` (JWT-auth, empty body — user derived from token, synchronous). The backend reads `user_active_tracks` (derived from `questionnaire_responses_tracks`) and rebuilds `user_mlp`. Fires **after** the `completed_items` insert (step 4) so the new score is reflected first. Best-effort: log and continue on failure.
+6. **invalidateQueries** `['mlp','upcoming']`, `['completed']` and `['userProfile']` — refetches the home tab and picks up the server's new balance.
+
+There is **no client-side Moosies step and no prior-completion check** here. A recurring check-in is *meant* to pay on every completion, so the old "first completion only" gate was wrong for check-ins as well as redundant now that the award is server-side.
 
 ### 5.11 User profile — `public."user"`
 

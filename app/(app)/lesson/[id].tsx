@@ -69,7 +69,7 @@ export default function LessonScreen() {
     } else if (!completionFired) {
       setCompletionFired(true);
       if (!lesson.withQuiz) {
-        completeLesson({ lessonId: lesson.id, lessonName: lesson.lessonName, description: lesson.description, withQuiz: lesson.withQuiz, points: lesson.points });
+        completeLesson({ lessonId: lesson.id, lessonName: lesson.lessonName, description: lesson.description, withQuiz: lesson.withQuiz });
       }
       fadeToCompletion();
     }

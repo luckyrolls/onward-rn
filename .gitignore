@@ -10,3 +10,5 @@
 
 expo-env.d.ts
 # @end expo-cli
+# Supabase CLI scratch (created by `supabase gen types`)
+supabase/.temp/

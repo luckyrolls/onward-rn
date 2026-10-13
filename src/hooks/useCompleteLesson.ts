@@ -1,21 +1,25 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { useUserId } from './useUserId';
-import { useAwardMoosies } from './useAwardMoosies';
 import { logger } from '@/lib/logger';
+
+// Postgres unique_violation. `completed_items` carries a partial unique index
+// `completed_items_user_lesson_unique` — UNIQUE (user_id, lesson_id) WHERE
+// item_type = 'lesson' (backend migration 111) — so a lesson can only ever be completed
+// once. We read for an existing row first, so this can only fire on a race, and a race
+// means the row is there: already completed, not a failure.
+const UNIQUE_VIOLATION = '23505';
 
 interface CompleteLessonInput {
   lessonId: string;
   lessonName: string;
   description: string | null;
   withQuiz: boolean;
-  points: number;
 }
 
 export function useCompleteLesson() {
   const queryClient = useQueryClient();
   const { data: userId } = useUserId();
-  const { mutate: awardMoosies } = useAwardMoosies();
 
   return useMutation({
     mutationFn: async ({ lessonId, lessonName, description, withQuiz }: CompleteLessonInput) => {
@@ -32,7 +36,7 @@ export function useCompleteLesson() {
         .eq('item_id', lessonId)
         .eq('item_type', 'lesson')
         .maybeSingle();
-      const wasAlreadyCompleted = existingCompletion !== null;
+      let wasAlreadyCompleted = existingCompletion !== null;
 
       const { error: progressError } = await supabase
         .from('user_lesson_progress')
@@ -43,6 +47,9 @@ export function useCompleteLesson() {
       if (progressError) throw progressError;
 
       if (!wasAlreadyCompleted) {
+        // This insert is also what pays the user: an AFTER INSERT trigger on
+        // completed_items awards Moosies in the same transaction (migration 111). The
+        // client must never write user.moosies or moosie_awards itself.
         const { error: completedError } = await supabase
           .from('completed_items')
           .insert({
@@ -56,19 +63,24 @@ export function useCompleteLesson() {
             with_quiz: withQuiz,
             score: 0,
           });
-        if (completedError) throw completedError;
+
+        if (completedError) {
+          if (completedError.code !== UNIQUE_VIOLATION) throw completedError;
+          // Lost a race against another completion of this lesson. The row exists, so
+          // treat it exactly like a retake: no error surfaced, same success path.
+          wasAlreadyCompleted = true;
+        }
       }
 
       return { wasAlreadyCompleted };
     },
-    onSuccess: ({ wasAlreadyCompleted }, variables) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['mlp', 'upcoming', userId] });
       queryClient.invalidateQueries({ queryKey: ['completed', userId] });
       queryClient.invalidateQueries({ queryKey: ['streak', userId] });
-      // Award Moosies on first completion only — covers both quiz and non-quiz lessons
-      if (!wasAlreadyCompleted && variables.points > 0) {
-        awardMoosies(variables.points);
-      }
+      // Refetch the profile so the balance the server just computed replaces whatever
+      // we were showing. user.moosies is the authority — nothing here adds to it.
+      queryClient.invalidateQueries({ queryKey: ['userProfile', userId] });
     },
     onError: (error, variables) => {
       logger.captureException(error, { lessonId: variables.lessonId });

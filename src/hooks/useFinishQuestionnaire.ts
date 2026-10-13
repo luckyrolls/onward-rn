@@ -20,15 +20,6 @@ export function useFinishQuestionnaire() {
     mutationFn: async (input: FinishInput) => {
       if (!userId) throw new Error('Not authenticated');
 
-      // Check first-time completion before upserting so we don't double-award Moosies on retakes
-      const { data: existingProgress } = await supabase
-        .from('user_questionnaire_progress')
-        .select('complete')
-        .eq('user_id', userId)
-        .eq('questionnaire_id', input.questionnaireId)
-        .maybeSingle();
-      const wasAlreadyCompleted = existingProgress?.complete === true;
-
       // Step 1: UPSERT user_questionnaire_progress — load-bearing
       const { error: progressError } = await supabase
         .from('user_questionnaire_progress')
@@ -76,8 +67,13 @@ export function useFinishQuestionnaire() {
           }, 0)
         : 0;
 
-      // Step 4: INSERT completed_items — load-bearing
-      // score drives questionnaire_responses_tracks view; null = no track effect
+      // Step 4: INSERT completed_items — load-bearing.
+      // score drives questionnaire_responses_tracks view; null = no track effect.
+      // This insert is also what pays the user: an AFTER INSERT trigger on
+      // completed_items awards questionnaire.points in the same transaction
+      // (migration 111). A recurring check-in pays on every new completion row, because
+      // each row is a new award source. The client must never write user.moosies or
+      // moosie_awards itself.
       const { error: completedError } = await supabase
         .from('completed_items')
         .insert({
@@ -93,26 +89,7 @@ export function useFinishQuestionnaire() {
         });
       if (completedError) throw completedError;
 
-      // Step 5: Award Moosies — best-effort, first completion only
-      const points = input.questionnaire.points ?? 0;
-      if (!wasAlreadyCompleted && points > 0) {
-        try {
-          const { data: userData } = await (supabase
-            .from('user')
-            .select('moosies')
-            .eq('id', userId)
-            .single() as any);
-          await (supabase
-            .from('user')
-            .update({ moosies: (userData?.moosies ?? 0) + points } as any)
-            .eq('id', userId) as any);
-          queryClient.invalidateQueries({ queryKey: ['userProfile', userId] });
-        } catch (err) {
-          logger.captureException(err, { userId, context: 'finishQuestionnaire:moosies' });
-        }
-      }
-
-      // Step 6: triggerMlpRecompute — best-effort. Runs after the completed_items insert
+      // Step 5: triggerMlpRecompute — best-effort. Runs after the completed_items insert
       // (Step 4) so questionnaire_responses_tracks reflects the new score before recompute.
       try {
         await triggerMlpRecompute(userId);
@@ -121,9 +98,11 @@ export function useFinishQuestionnaire() {
         // Don't re-throw — proceed to invalidation regardless
       }
 
-      // Step 7: Invalidate MLP queries
+      // Step 6: Invalidate MLP queries, plus the profile so the balance the server just
+      // computed replaces whatever we were showing.
       await queryClient.invalidateQueries({ queryKey: ['mlp', 'upcoming', userId] });
       await queryClient.invalidateQueries({ queryKey: ['completed', userId] });
+      await queryClient.invalidateQueries({ queryKey: ['userProfile', userId] });
     },
   });
 }
