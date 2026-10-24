@@ -3,6 +3,9 @@ import {
   Modal, View, Text, Pressable, ScrollView,
   useWindowDimensions, StyleSheet,
 } from 'react-native';
+// RN 0.88's strict TypeScript API types ScrollView as a function component, so the ref
+// holds a ScrollViewInstance rather than the component type.
+import type { ScrollViewInstance } from 'react-native';
 import { colors, typography, spacing, radius } from '@/theme';
 
 interface Props {
@@ -30,7 +33,7 @@ const SLIDES = [
 
 export default function MlpIntroOverlay({ visible, onDismiss }: Props) {
   const { width } = useWindowDimensions();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [activeIndex, setActiveIndex] = useState(0);
 
   function handleScroll(x: number) {
