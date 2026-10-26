@@ -27,11 +27,11 @@ export default function UpcomingList() {
       data={data ?? []}
       keyExtractor={item => item.itemId}
       renderItem={({ item }) => <ItemCard item={item} variant="chip" />}
-      ListHeaderComponent={featureFlags.freeformUpdatesEnabled ? <ParentUpdateCard /> : null}
+      ListHeaderComponent={featureFlags.freeformUpdatesEnabled ? <ParentUpdateCard /> : undefined}
       refreshControl={
         <RefreshControl
           refreshing={isFetching && !isLoading}
-          onRefresh={refetch}
+          onRefresh={() => { void refetch(); }}
           tintColor={colors.primary}
         />
       }
