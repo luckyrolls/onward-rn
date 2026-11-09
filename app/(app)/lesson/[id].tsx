@@ -12,6 +12,7 @@ import ProgressDots from '@/components/lesson/ProgressDots';
 import ProgressBar from '@/components/lesson/ProgressBar';
 import SubSegmentCard from '@/components/lesson/SubSegmentCard';
 import CompletionCard from '@/components/lesson/CompletionCard';
+import ActivityEndCard from '@/components/lesson/ActivityEndCard';
 import LessonIntroOverlay from '@/components/lesson/LessonIntroOverlay';
 import { colors, spacing, typography } from '@/theme';
 
@@ -68,7 +69,10 @@ export default function LessonScreen() {
       fadeToIndex(currentIndex + 1);
     } else if (!completionFired) {
       setCompletionFired(true);
-      if (!lesson.withQuiz) {
+      // An ACTIVITY never completes locally: POST /activities/:id/finish owns the
+      // completed_items insert and the user_lesson_progress upsert (migration 115, F42),
+      // and it pays the award. Writing here would race the route and pay the wrong amount.
+      if (!lesson.withQuiz && lesson.kind !== 'activity') {
         completeLesson({ lessonId: lesson.id, lessonName: lesson.lessonName, description: lesson.description, withQuiz: lesson.withQuiz });
       }
       fadeToCompletion();
@@ -105,7 +109,9 @@ export default function LessonScreen() {
 
   const handleContinue = () => {
     if (!lesson) return;
-    if (lesson.withQuiz && lesson.segmentId) {
+    // Activities end on their own card, so they never hand off to a quiz. See the note in
+    // the render below.
+    if (lesson.kind !== 'activity' && lesson.withQuiz && lesson.segmentId) {
       router.replace(`/(app)/quiz/${lesson.id}?segmentId=${lesson.segmentId}&points=${lesson.points}`);
     } else {
       router.back();
@@ -166,11 +172,23 @@ export default function LessonScreen() {
         <View style={styles.cardArea}>
           {showCompletion ? (
             <Animated.View style={{ opacity }}>
-              <CompletionCard
-                lessonName={lesson.lessonName}
-                withQuiz={lesson.withQuiz}
-                onContinue={handleContinue}
-              />
+              {/* An activity gets the three-choice card instead. It is shown even if the
+                  activity also carries a quiz: /finish owns the completion, so routing to
+                  the quiz would skip the only surface that can record the follow-up. No
+                  activity is authored with a quiz today — flagged rather than guessed at. */}
+              {lesson.kind === 'activity' ? (
+                <ActivityEndCard
+                  lessonId={lesson.id}
+                  followupAfterDays={lesson.followupAfterDays}
+                  onContinue={() => router.back()}
+                />
+              ) : (
+                <CompletionCard
+                  lessonName={lesson.lessonName}
+                  withQuiz={lesson.withQuiz}
+                  onContinue={handleContinue}
+                />
+              )}
             </Animated.View>
           ) : currentCard !== undefined ? (
             <SubSegmentCard card={currentCard} opacity={opacity} />

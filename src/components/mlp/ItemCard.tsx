@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import type { MlpItem } from '@/types/domain';
 import { colors, typography, spacing, radius } from '@/theme';
 import TopicChip from './TopicChip';
+import KindBadge from './KindBadge';
 
 interface Props {
   item: MlpItem;
@@ -27,7 +28,10 @@ export default function ItemCard({ item, variant = 'thumbnail' }: Props) {
     >
       {variant === 'chip' ? (
         <View style={styles.chipContent}>
-          <TopicChip label={item.topicLabel} color={item.topicColor} />
+          <View style={styles.chipRow}>
+            <TopicChip label={item.topicLabel} color={item.topicColor} />
+            {item.kind !== null && <KindBadge kind={item.kind} />}
+          </View>
           <Text style={styles.title} numberOfLines={2}>{item.itemName}</Text>
           {item.itemDescription !== null && (
             <Text style={styles.description} numberOfLines={2}>{item.itemDescription}</Text>
@@ -41,6 +45,7 @@ export default function ItemCard({ item, variant = 'thumbnail' }: Props) {
             <View style={[styles.thumbnail, styles.thumbnailPlaceholder]} />
           )}
           <View style={styles.content}>
+            {item.kind !== null && <KindBadge kind={item.kind} />}
             <Text style={styles.title} numberOfLines={2}>{item.itemName}</Text>
             {item.itemDescription !== null && (
               <Text style={styles.description} numberOfLines={2}>{item.itemDescription}</Text>
@@ -58,6 +63,7 @@ export default function ItemCard({ item, variant = 'thumbnail' }: Props) {
 }
 
 const styles = StyleSheet.create({
+  chipRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   card: {
     flexDirection: 'row',
     backgroundColor: colors.surface,

@@ -55,6 +55,9 @@ export function useCompletedItems() {
           id: String(row.id),
           itemId: row.item_id ?? '',
           itemType: (row.item_type ?? 'lesson') as 'lesson' | 'questionnaire',
+          // No kind here: this list doesn't batch-read `lessons` the way the plan does, and
+          // a Do/Read badge on already-completed items isn't part of this slice.
+          kind: null,
           itemName: row.item_name || row.abbreviated_title || 'Lesson',
           itemDescription: description,
           taskImage: row.task_image ?? null,

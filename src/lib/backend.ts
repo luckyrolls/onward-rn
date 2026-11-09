@@ -68,6 +68,18 @@ interface ErrorEnvelope {
  *         when EXPO_PUBLIC_BACKEND_URL is unset
  */
 export async function backendPost<T>(path: string, body: unknown = {}): Promise<T> {
+  return request<T>('POST', path, body);
+}
+
+/**
+ * GETs an app-facing backend route and returns the parsed JSON body. Same auth, timeout
+ * and error contract as backendPost.
+ */
+export async function backendGet<T>(path: string): Promise<T> {
+  return request<T>('GET', path);
+}
+
+async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
   const baseUrl = process.env.EXPO_PUBLIC_BACKEND_URL;
   if (!baseUrl) throw new Error('EXPO_PUBLIC_BACKEND_URL not set');
 
@@ -80,12 +92,12 @@ export async function backendPost<T>(path: string, body: unknown = {}): Promise<
 
   try {
     const response = await fetch(`${baseUrl}${path}`, {
-      method: 'POST',
+      method,
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify(body),
+      ...(method === 'POST' ? { body: JSON.stringify(body ?? {}) } : {}),
       signal: controller.signal,
     });
 

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { useUserId } from './useUserId';
-import type { MlpItem } from '@/types/domain';
+import type { LessonKind, MlpItem } from '@/types/domain';
 
 export function useUpcomingMlp() {
   const { data: userId } = useUserId();
@@ -46,15 +46,24 @@ export function useUpcomingMlp() {
 
       const [lessonsResult, questResult] = await Promise.all([
         lessonIds.length > 0
-          ? supabase.from('lessons').select('id, description').in('id', lessonIds)
-          : { data: [] as { id: string; description: string | null }[], error: null },
+          // kind rides along here on purpose: lessons.kind is deliberately NOT on user_mlp
+          // (contract invariants 1 and 8), and this batch read already exists for the live
+          // descriptions, so the "Do" badge costs no extra round-trip.
+          ? supabase.from('lessons').select('id, description, kind').in('id', lessonIds)
+          : { data: [] as { id: string; description: string | null; kind: string }[], error: null },
         questionnaireIds.length > 0
           ? supabase.from('questionnaire').select('id, description').in('id', questionnaireIds)
           : { data: [] as { id: string; description: string | null }[], error: null },
       ]);
 
       const lessonDesc: Record<string, string | null> = {};
-      for (const l of lessonsResult.data ?? []) lessonDesc[l.id] = l.description;
+      const lessonKind: Record<string, LessonKind> = {};
+      for (const l of lessonsResult.data ?? []) {
+        lessonDesc[l.id] = l.description;
+        // Default to 'lesson' for an unexpected value: a missing badge is better than a
+        // wrong one, and the column is NOT NULL with default 'lesson' anyway.
+        lessonKind[l.id] = (l as { kind?: string }).kind === 'activity' ? 'activity' : 'lesson';
+      }
 
       const questDesc: Record<string, string | null> = {};
       for (const q of questResult.data ?? []) questDesc[q.id] = q.description;
@@ -68,6 +77,8 @@ export function useUpcomingMlp() {
           id: row.item_id,
           itemId: row.item_id,
           itemType: (row.item_type ?? 'lesson') as 'lesson' | 'questionnaire',
+          // Questionnaires are neither read nor done, so they carry no kind.
+          kind: row.item_type === 'lesson' ? (lessonKind[row.item_id] ?? 'lesson') : null,
           itemName: row.item_name ?? '',
           itemDescription: description,
           taskImage: row.task_image ?? null,

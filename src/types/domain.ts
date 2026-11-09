@@ -1,7 +1,12 @@
+/** lessons.kind (backend migration 107). Questionnaire plan items carry null. */
+export type LessonKind = 'lesson' | 'activity';
+
 export interface MlpItem {
   id: string;
   itemId: string;
   itemType: 'lesson' | 'questionnaire';
+  /** null for questionnaires, which are neither read nor done. */
+  kind: LessonKind | null;
   itemName: string;
   itemDescription: string | null;
   taskImage: string | null;
@@ -24,6 +29,9 @@ export interface SubSegment {
 export interface LessonDetail {
   id: string;
   segmentId: string | null;
+  kind: LessonKind;
+  /** lessons.followup_after_days (migration 113). null = "I'll do it" is not offered. */
+  followupAfterDays: number | null;
   lessonName: string;
   description: string | null;
   withQuiz: boolean;
@@ -118,4 +126,41 @@ export interface ParentUpdateResult {
   // Derived: did this update change the MLP (applied a track / recorded a
   // milestone / made a questionnaire redundant)? Drives MLP query invalidation.
   mlpChanged: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Activity follow-ups (api-contract §10; migrations 113, 115, 118)
+// ---------------------------------------------------------------------------
+
+/** What the end card offers. Sent as `choice` to POST /activities/:lessonId/finish. */
+export type FinishChoice = 'did_it' | 'later' | 'not_for_me';
+
+export type FollowupStatus = 'committed' | 'done' | 'skipped';
+
+/**
+ * A user_activity_followups row as the backend returns it. Only the fields this app reads
+ * are listed; the routes return the whole row.
+ */
+export interface FollowupRow {
+  id: string;
+  lesson_id: string;
+  status: FollowupStatus;
+  due_at: string | null;
+  resolved_at: string | null;
+  verified_at: string | null;
+  /** Advisory only (migration 118): who is expected to answer, not a gate. */
+  verify_mode: 'data' | 'self';
+}
+
+/** POST /activities/:lessonId/finish */
+export interface FinishActivityResponse {
+  followup: FollowupRow;
+  created: boolean;
+  /** Moosies this call paid. The activity's own completion pays 0; "I did it" pays its points. */
+  awarded: number;
+}
+
+/** GET /activity-followups/recent */
+export interface RecentFollowupsResponse {
+  followups: FollowupRow[];
 }

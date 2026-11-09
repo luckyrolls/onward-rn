@@ -22,7 +22,7 @@ export function useLesson(lessonId: string) {
       // Step 1: fetch the lesson record
       const { data: lesson, error: lessonError } = await supabase
         .from('lessons')
-        .select('id, lesson_name, description, with_quiz, quiz_onboarding_text, quiz_onboarding_image, points')
+        .select('id, lesson_name, description, with_quiz, quiz_onboarding_text, quiz_onboarding_image, points, kind, followup_after_days')
         .eq('id', lessonId)
         .maybeSingle();
 
@@ -64,9 +64,17 @@ export function useLesson(lessonId: string) {
         };
       });
 
+      const raw = lesson as { kind?: string; followup_after_days?: number | null };
+
       return {
         id: lesson.id,
         segmentId: segData.id,
+        // Default to 'lesson' on anything unexpected: the activity end card is the
+        // behaviour change, so an unknown value should fall back to the ordinary path.
+        kind: raw.kind === 'activity' ? 'activity' : 'lesson',
+        // null means "I'll do it" must not be offered — POST /finish would 400 with
+        // no_followup_configured (contract §10).
+        followupAfterDays: raw.followup_after_days ?? null,
         lessonName: lesson.lesson_name ?? '',
         description: lesson.description ?? null,
         withQuiz: lesson.with_quiz ?? false,
