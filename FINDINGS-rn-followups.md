@@ -1,9 +1,14 @@
 # FINDINGS — activity follow-ups in the RN app
 
-Investigation only. No code, dependency or config change.
-Read against this repo at commit `b744b4f` on 2026-10-19, and against
-`moosii-cms-backend/docs/api-contract.md` §5 and §10 read fresh the same day (migration 113
-live on both domains). Every claim carries a file path.
+Originally written against this repo at commit `b744b4f` on 2026-10-19 and the then-current
+`moosii-cms-backend/docs/api-contract.md` §5 and §10 (migration 113). Every claim carries a
+file path.
+
+**Revised 2026-11-09** against the contract re-read at migration 115, and for slice 1 having
+landed. §2.4 is rewritten: the repeat-`/finish` trap it described is fixed server-side, so
+slice 3 is no longer blocked on a decision. Slice 1's shared backend helper
+(`src/lib/backend.ts`) is now built, as are the F36 and F45 items from §6 — see the slice
+list in §8 for what remains.
 
 Scope note: the backend and CMS were read, not modified. Nothing here proposes reader, CMS
 or backend work.
@@ -25,8 +30,8 @@ The app is in better shape for this than it looks. Three reasons.
    from `moosie_awards` under the user's own RLS (§5).
 
 The genuine work is new UI: a three-choice end card, a follow-ups card on home, and an
-honest points display. The risks are in §8, and the one I would resolve before building is
-the end-card idempotency trap (§2.4).
+honest points display. The risks are in §8. **Nothing is blocked on a decision any more** —
+migration 115 settled the repeat-`/finish` semantics that used to gate slice 3 (§2.4).
 
 ---
 
@@ -136,17 +141,36 @@ Constraints that shape the UI, both from §10:
   rendering invites wrapper nesting. One `<View>` with `gap` holding three `Pressable`s is
   the shape to keep.
 
-### 2.4 The trap worth deciding before building
+### 2.4 Repeat `/finish` calls — RESOLVED by migration 115
 
-`/finish` is **idempotent per (user, activity)**: a second call returns the existing row with
-`created: false, awarded: 0`, *whatever choice was sent*. So a user who taps "later" and then
-re-opens the activity and taps "I did it" on the end card **gets nothing** — the only route
-that can move a `committed` row to `done` is `POST /activity-followups/:id/answer`.
+**This section previously described a trap that no longer exists.** It was written against
+the pre-115 contract, where a repeat `/finish` was a no-op *whatever choice was sent*, so a
+user who tapped "later" and later tapped "I did it" on the end card was paid nothing. That
+was the blocking product question (old Q1). Migration 115 (F44) closed it server-side.
 
-That is correct server behaviour, and it means the app must not present the three-choice card
-again for an activity that already has a follow-up row. Either hide the activity from re-entry,
-or fetch the follow-up state and show the follow-up question instead of the end card. **This
-needs a product decision, not just an implementation.** Open question Q1 in §9.
+Current behaviour, per `api-contract.md` §10:
+
+| repeat call | result |
+|---|---|
+| `did_it` on a **`committed`** row | resolves it exactly like `answer(did_it)`: `done` / `self`, `resolved_at` now, `activity_did_it` **paid once**. The updated row comes back with `awarded` = the payment. |
+| `later` or `not_for_me` on any row | no-op, existing row returned unchanged, `awarded: 0` |
+| anything on a `done` or `skipped` row | no-op, same. **`skipped` is final in v1.** |
+
+Migration 115 also gave `/finish` parity with the app's own completion (F42): the first call
+upserts `user_lesson_progress {is_completed: true}` as well as ensuring the `completed_items`
+row, all in one transaction.
+
+**What this means for the client.** The response *always* carries the row, including
+`followup.status` and `due_at`. So a reopened activity does not need the app to guess or to
+suppress re-entry: read the status and render the matching state. The end card's three
+choices are for an activity with no follow-up row yet; anything else shows where it already
+stands. "I did it" is safe to offer on a `committed` row, because `/finish` now resolves and
+pays it.
+
+**F49, minor and benign.** A row resolved more than 14 days ago can reopen showing the three
+choices again. Every tap in that state is a no-op returning the existing row with
+`awarded: 0`, so nothing is double-paid and nothing is corrupted — it is a cosmetic
+inconsistency, not a correctness problem, and not worth special-casing in v1.
 
 ---
 
@@ -320,11 +344,11 @@ which needs none of this.
 Five slices, ordered so each is independently shippable and the riskiest UI decision comes
 after the plumbing is proven.
 
-**Slice 1 — `src/lib/backend.ts`, and move the two existing callers onto it.**
-No new feature. A typed `backendPost` that carries the error `code` through, one 30-second
-timeout constant, one bearer-token path. Verify by re-testing recompute and, if the flag is
-on, a parent update. This is the slice that stops the duplication, and everything after it
-is smaller.
+**Slice 1 — `src/lib/backend.ts`, and move the two existing callers onto it. ✅ DONE
+(2026-11-09).** A typed `backendPost` carrying the error `code` through, one
+`BACKEND_TIMEOUT_MS`, one bearer-token path, and `BackendError` /
+`BackendTimeoutError` / `BackendNoSessionError`. Both existing callers moved with no
+behaviour change; error wording stayed with them. No new routes called.
 
 **Slice 2 — `kind` on the plan, plus a "Do" badge.**
 `useUpcomingMlp` gains `kind` in the existing batch select, `MlpItem` gains the field,
@@ -334,7 +358,10 @@ is smaller.
 **Slice 3 — the activity end card and `/finish`.**
 `useFinishActivity`, the three-choice `CompletionCard` branch, hiding "later" when
 `followup_after_days` is NULL, and routing activities away from the local `completed_items`
-insert. Needs Q1 answered first.
+insert. **No longer blocked** — migration 115 settled the repeat-call semantics (§2.4), so
+render from the `followup.status` the response returns: three choices when there is no row
+yet, the existing state otherwise, and "I did it" stays live on a `committed` row because
+`/finish` now resolves and pays it.
 
 **Slice 4 — the follow-ups card on home.**
 `GET /activity-followups/due` as a query, the card above `MlpTabs`, and
@@ -345,14 +372,19 @@ it could run in parallel with slice 3 if two people were on it.
 Drop the optimistic `+N`, show `awarded` where a route returns it, show the balance
 otherwise. Small, and best done after slice 3 exists to supply a real `awarded`.
 
-**Unordered, independent:** remove the dead `user_configurations` insert (F36) and refresh
-CLAUDE.md §5.7. One file, no dependencies, can go any time.
+**Unordered, independent: ✅ DONE (2026-11-09).** The dead `user_configurations` insert is
+removed and CLAUDE.md §5.7 now says the row is created server-side by `create_new_user()`,
+with an explicit "do not add a client insert back" (F36). The onboarding 23505 branch is
+fixed too (F45, and Q3 below): a conflict on our own id means the sign-up trigger already
+made the row and is success; only `user_email_key` is a real duplicate. CLAUDE.md and
+README are on SDK 58.
 
 ### Risks
 
-1. **The end-card idempotency trap (§2.4)** is the one that bites. Build slice 3 without
-   deciding what a re-opened committed activity shows, and users will tap "I did it" and be
-   paid nothing, with no error to explain it.
+1. **Rendering the end card without reading `followup.status`** (§2.4). The old trap here —
+   a repeat "I did it" paying nothing — was fixed by migration 115, so the remaining risk is
+   milder: show the three choices for an activity that already has a row and the user sees
+   taps that silently do nothing. The response carries the status; use it.
 2. **No device baseline.** This project has still never produced a native build; verification
    has been Expo Go throughout. Four new server round-trips arrive with no established way to
    test them beyond manual taps.
@@ -371,13 +403,19 @@ CLAUDE.md §5.7. One file, no dependencies, can go any time.
 
 ## 9. Open questions
 
-- **Q1 — what does a re-opened committed activity show?** The end card cannot usefully be
-  shown again (§2.4). Options: suppress re-entry, or show the follow-up question in place of
-  the end card. Product decision, blocks slice 3.
+- ~~**Q1 — what does a re-opened committed activity show?**~~ **Closed by migration 115**
+  (§2.4): the `/finish` response carries `followup.status`, so the client renders the row's
+  existing state, and "I did it" on a `committed` row resolves and pays. Nothing blocks
+  slice 3.
 - **Q2 — where does the follow-ups card live?** Above `MlpTabs` (my recommendation, matches
   "never part of the plan") or as the Upcoming list header (cheaper, but conflates, and
   contends with `ParentUpdateCard`).
-- **Q3 — does `verify.tsx`'s duplicate-account branch still mean what it says?** With
+- ~~**Q3 — does `verify.tsx`'s duplicate-account branch still mean what it says?**~~
+  **Closed and fixed (2026-11-09, F45):** it did not. A 23505 on our own id means
+  `create_new_user()` already wrote the row, which is the normal path, and the branch was
+  telling such users to sign in with an account that was already theirs. The two cases are
+  now told apart by re-reading our own row rather than by constraint name. Original note:
+  With
   `new_user_trigger` creating the `"user"` row, a 23505 on the app's insert may simply mean
   the trigger won the race, which is not a duplicate account and should not tell the user to
   sign in with an existing one. Needs confirming against the trigger's behaviour.
