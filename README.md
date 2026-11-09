@@ -27,6 +27,15 @@ The Expo Go app on the device has to match the project's SDK version — current
 An older Expo Go will fail to open the project, so update it from the App Store or Play
 Store after an SDK upgrade.
 
+**Open the project from inside Expo Go — do not scan the QR with the iPhone Camera app.**
+Camera opens the QR as a web page, and that page defaults to the Development Build option,
+so the link it hands over uses the custom `moosii://` scheme. Nothing is installed to
+answer that scheme, so Expo Go reports an unknown scheme and the dev server logs
+`Unable to determine redirect location for runtime 'custom'`. Either scan from Expo Go's
+own scanner, or use "Enter URL manually" and type the `exp://` URL the terminal prints,
+for example `exp://192.168.68.56:8081`. If the project is listed under Recent in Expo Go,
+clear it first: that entry can still hold the old custom-scheme URL.
+
 Local dev reads `.env.local` (gitignored). It needs:
 
 ```
