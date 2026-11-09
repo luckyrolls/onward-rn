@@ -1,6 +1,11 @@
-import { supabase } from './supabase';
 import { logger } from './logger';
 import { markRecomputedAt } from './mlpFreshness';
+import {
+  backendPost,
+  BackendError,
+  BackendNoSessionError,
+  BackendTimeoutError,
+} from './backend';
 
 interface RecomputeResponse {
   ok: boolean;
@@ -19,48 +24,29 @@ interface RecomputeResponse {
  * `userId` is used for log correlation only; the server ignores it in favour of the token.
  */
 export async function triggerMlpRecompute(userId: string): Promise<void> {
-  const baseUrl = process.env.EXPO_PUBLIC_BACKEND_URL;
-  if (!baseUrl) throw new Error('EXPO_PUBLIC_BACKEND_URL not set');
-
-  const { data: { session } } = await supabase.auth.getSession();
-  const token = session?.access_token;
-  if (!token) throw new Error('No active session for MLP recompute');
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 30_000);
   const t0 = Date.now();
 
   try {
-    const response = await fetch(`${baseUrl}/mlp/recompute`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({}),
-      signal: controller.signal,
-    });
-
-    if (!response.ok) {
-      // Backend uses a standard error envelope: { error: { code, message } }
-      const body = await response.json().catch(() => null);
-      const code = body?.error?.code ?? `http_${response.status}`;
-      throw new Error(`MLP recompute failed: ${code}`);
-    }
-
-    const result = (await response.json()) as RecomputeResponse;
+    const result = await backendPost<RecomputeResponse>('/mlp/recompute', {});
     logger.info('mlp-recompute', { ms: Date.now() - t0, userId, itemsWritten: result.items_written });
 
     // Seed freshness on every successful recompute (onboarding, completion,
     // foreground) so the foreground staleness check doesn't double-fire.
     await markRecomputedAt(userId);
   } catch (err) {
-    if ((err as Error).name === 'AbortError') {
-      throw new Error('MLP recompute timed out');
+    // Message wording and which failures get reported are unchanged from before the
+    // shared helper: a timeout and a missing session are expected conditions and are not
+    // reported; anything else is.
+    if (err instanceof BackendTimeoutError) throw new Error('MLP recompute timed out');
+    if (err instanceof BackendNoSessionError) throw new Error('No active session for MLP recompute');
+
+    if (err instanceof BackendError) {
+      const failure = new Error(`MLP recompute failed: ${err.code}`);
+      logger.captureException(failure, { userId });
+      throw failure;
     }
+
     logger.captureException(err, { userId });
     throw err;
-  } finally {
-    clearTimeout(timeout);
   }
 }

@@ -1,6 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
-import { supabase } from '@/lib/supabase';
 import { logger } from '@/lib/logger';
+import {
+  backendPost,
+  BackendError,
+  BackendNoSessionError,
+  BackendTimeoutError,
+} from '@/lib/backend';
 import type { ParentUpdateResult, DistressResponse, DistressTier } from '@/types/domain';
 
 interface SubmitInput {
@@ -30,36 +35,12 @@ interface ClassifyUpdateResponse {
 export function useSubmitParentUpdate() {
   return useMutation({
     mutationFn: async ({ rawText, childId }: SubmitInput): Promise<ParentUpdateResult> => {
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_URL;
-      if (!baseUrl) throw new Error('EXPO_PUBLIC_BACKEND_URL not set');
-
-      const { data: { session } } = await supabase.auth.getSession();
-      const token = session?.access_token;
-      if (!token) throw new Error('No active session');
-
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 30_000);
-
       try {
-        const response = await fetch(`${baseUrl}/classify-update`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          // No user_id — the backend self-scopes app callers from the token.
-          body: JSON.stringify({ raw_text: rawText, child_id: childId }),
-          signal: controller.signal,
+        // No user_id — the backend self-scopes app callers from the token.
+        const data = await backendPost<ClassifyUpdateResponse>('/classify-update', {
+          raw_text: rawText,
+          child_id: childId,
         });
-
-        if (!response.ok) {
-          const body = await response.json().catch(() => null);
-          const code = body?.error?.code ?? `http_${response.status}`;
-          const detail = body?.error?.message ? ` — ${body.error.message}` : '';
-          throw new Error(`classify-update failed: ${code}${detail}`);
-        }
-
-        const data = (await response.json()) as ClassifyUpdateResponse;
 
         const distressTier: DistressTier = data.distress?.tier ?? 'none';
         const distressResponse = data.distress?.response ?? null;
@@ -79,12 +60,14 @@ export function useSubmitParentUpdate() {
           mlpChanged,
         };
       } catch (err) {
-        if ((err as Error).name === 'AbortError') {
-          throw new Error('classify-update timed out');
+        // Message wording unchanged from before the shared helper.
+        if (err instanceof BackendTimeoutError) throw new Error('classify-update timed out');
+        if (err instanceof BackendNoSessionError) throw new Error('No active session');
+        if (err instanceof BackendError) {
+          const detail = err.detail ? ` — ${err.detail}` : '';
+          throw new Error(`classify-update failed: ${err.code}${detail}`);
         }
         throw err;
-      } finally {
-        clearTimeout(timeout);
       }
     },
     onError: (error) => {
