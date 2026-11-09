@@ -147,6 +147,8 @@ export interface FollowupRow {
   status: FollowupStatus;
   due_at: string | null;
   resolved_at: string | null;
+  /** Set exactly when done: who closed it. */
+  resolved_by: 'self' | 'data' | null;
   verified_at: string | null;
   /** Advisory only (migration 118): who is expected to answer, not a gate. */
   verify_mode: 'data' | 'self';
@@ -160,7 +162,49 @@ export interface FinishActivityResponse {
   awarded: number;
 }
 
+
+/** A row from GET /activity-followups/recent — the table row plus display extras. */
+export interface RecentFollowup extends FollowupRow {
+  lesson_name: string | null;
+  asks: number;
+  /** Provenance of the resolving fact; null unless verified by data. */
+  verified_source: 'demo-simulated' | 'seeded' | 'derived' | null;
+}
+
 /** GET /activity-followups/recent */
 export interface RecentFollowupsResponse {
-  followups: FollowupRow[];
+  followups: RecentFollowup[];
 }
+
+/** A row from GET /activity-followups/due. Only the fields this app reads. */
+export interface DueFollowup {
+  id: string;
+  lesson_id: string;
+  due_at: string;
+  lapses_at: string | null;
+}
+
+/** GET /activity-followups/due */
+export interface DueFollowupsResponse {
+  followups: DueFollowup[];
+}
+
+export type FollowupAnswer = 'did_it' | 'not_yet';
+
+/** POST /activity-followups/:id/answer */
+export interface AnswerFollowupResponse {
+  followup: FollowupRow;
+  awarded: number;
+}
+
+/**
+ * How one follow-up shows on the home card. `lapsed` is DERIVED, never stored: a committed
+ * row whose due_at has passed but which /due omits has either exhausted its asks or run out
+ * of grace. Deriving it that way means the client never hardcodes followup_max_asks or
+ * followup_grace_days — /due already applies both.
+ */
+export type FollowupDisplay =
+  | { kind: 'committed'; due: boolean }
+  | { kind: 'done' }
+  | { kind: 'skipped' }
+  | { kind: 'lapsed' };

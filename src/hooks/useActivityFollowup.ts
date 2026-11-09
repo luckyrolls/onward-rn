@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { backendGet, BackendNoSessionError } from '@/lib/backend';
 import { useUserId } from './useUserId';
-import type { FollowupRow, RecentFollowupsResponse } from '@/types/domain';
+import type { RecentFollowup, RecentFollowupsResponse } from '@/types/domain';
 
 /**
  * The signed-in user's follow-up row for one activity, if the backend still reports it.
@@ -27,7 +27,7 @@ export function useActivityFollowup(lessonId: string) {
     // finish, so this is always refetched rather than served from cache.
     staleTime: 0,
     retry: 0,
-    queryFn: async (): Promise<FollowupRow | null> => {
+    queryFn: async (): Promise<RecentFollowup | null> => {
       try {
         const { followups } = await backendGet<RecentFollowupsResponse>(
           '/activity-followups/recent'
