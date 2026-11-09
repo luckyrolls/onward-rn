@@ -1,6 +1,6 @@
 # moosii-rn
 
-React Native / Expo (SDK 57, managed workflow) client for Moosii. Product and
+React Native / Expo (SDK 58, managed workflow) client for Moosii. Product and
 architecture context lives in [CLAUDE.md](CLAUDE.md); this file covers running and
 building.
 
@@ -23,7 +23,7 @@ targets a development build by default. To run in Expo Go instead, ask for it ex
 npx expo start --go
 ```
 
-The Expo Go app on the device has to match the project's SDK version — currently SDK 57.
+The Expo Go app on the device has to match the project's SDK version — currently SDK 58.
 An older Expo Go will fail to open the project, so update it from the App Store or Play
 Store after an SDK upgrade.
 

@@ -109,30 +109,45 @@ Build with `npx eas-cli@latest build --profile <profile> --platform <ios|android
 
 ### SDK version and dependency rules
 
-The app is on **Expo SDK 57** (React Native 0.86, React 19.2, TypeScript 6). Three rules
-follow from how we got here; all three are load-bearing.
+The app is on **Expo SDK 58** — `expo@58.0.19`, React Native 0.88, React 19.3, TypeScript
+6.0.3. Four rules follow from how we got here; all four are load-bearing.
+
+**0. Node 22.13+ is required.** SDK 58's floor is `^22.13 || ^24.3 || >=26`, and odd-numbered
+releases (23, 25) are unsupported. Node 20 is rejected outright, so an SDK bump can stall
+before any dependency moves. This machine runs Node 24, which bundles **npm 11**.
 
 **1. Install through `expo install`, never `npm install`.** Use
 `npx expo install <pkg>` to add or move any dependency, and `npx expo install --fix` to
 realign after an SDK bump. Each SDK pins the exact version of every native module it was
-built against, and those pins are frequently *behind* what npm calls `latest`. The live
-example: `react-native-gesture-handler` published 3.x while SDK 57 pins `~2.32.0`, so a
-single `npm install react-native-gesture-handler@latest` silently puts the project a
-major version outside what the SDK supports. `npx expo-doctor` is what catches this.
+built against, and those pins are frequently *behind* what npm calls `latest`. `npx
+expo-doctor` is what catches a drift.
 
-**2. `expo@57.0.17` is the floor — do not pin below it.** SDK 56 shipped a Hermes V1
-memory regression that inflates memory badly in any app importing
-`react-native-worklets` or `react-native-reanimated`. Both sit under the lesson gesture
-layer (§4.2), so this project is squarely affected. The fix landed in `expo@57.0.9`
-(React Native 0.86.2), and a follow-up startup-time fix in `expo@57.0.17`. `expo-doctor`
-has a dedicated check for this and will fail if the project drops below the fix.
+Two traps, both hit for real during the 57 → 58 bump:
+
+- **`expo install` puts dev packages in `dependencies`** while the stale pins stay in
+  `devDependencies`, so npm keeps resolving the old ones and doctor keeps failing. Check
+  placement after every run.
+- **A lockfile written by an older npm can make `--fix` fail** with an ERESOLVE conflict
+  over an *optional* peer — `@react-native-community/datetimepicker` declares
+  `react-native-windows`, whose latest release pins an older React Native. The fix is
+  `rm -rf node_modules package-lock.json && npm install`, which resolves cleanly with no
+  `--force` and no `--legacy-peer-deps`. Be aware it re-resolves every `^` range at once,
+  so third-party packages jump forward in the same step.
+
+**2. `react-native-gesture-handler` is on 3.x, and §4.2's builder API is the deprecated
+path.** `Gesture.Tap()`, `Gesture.Native()`, `Gesture.Simultaneous()` and
+`GestureDetector` are **still supported** in 3.x — the builder types simply gained a
+`Legacy` prefix internally — so §4.2 remains correct as written and no migration is
+required. Decision (Mark, 2026-10-26): **do not migrate to the hooks API.** When that day
+comes it is all-or-nothing for the lesson screen, because hook-based and builder gestures
+cannot be composed together.
 
 **3. `EXPO_PUBLIC_USE_RN_FETCH=1` is the escape hatch for the fetch swap.** As of SDK 56,
 Expo installs `expo/fetch` as `globalThis.fetch`. That sits underneath every
 `supabase-js` call — including the background token refresh driven by
-`autoRefreshToken` — plus `triggerMlpRecompute` (`src/lib/orchestration.ts`) and
-`useSubmitParentUpdate`, both of which use an `AbortController` with a 30-second timeout
-and branch on `err.name === 'AbortError'`.
+`autoRefreshToken` — plus every backend call, which now goes through
+`src/lib/backend.ts` and its single `AbortController` at `BACKEND_TIMEOUT_MS`
+(30 seconds), surfacing an abort as `BackendTimeoutError`.
 
 Reach for the opt-out when a network symptom appears *after* an SDK bump and the request
 code did not change: unexplained sign-outs or session loss, timeouts that no longer
@@ -202,6 +217,7 @@ src/
   lib/
     supabase.ts           # singleton client, typed with Database
     queryClient.ts
+    backend.ts            # backendPost — THE way to call moosii-cms-backend (JWT, timeout, typed errors)
     orchestration.ts      # triggerMlpRecompute — backend /mlp/recompute adapter
     logger.ts             # dev/prod logger, Sentry-compatible
     errors.ts             # toUserMessage — maps Supabase errors to user-facing strings
@@ -374,7 +390,9 @@ No `.limit()` or `.order()` needed — the view handles both.
 ### 5.7 User configuration — `public.user_configurations`
 Contains per-user app settings. Relevant column: `mlp_limit integer` — the maximum number of items shown in the Upcoming queue. The `user_mlp_not_completed` view joins this table automatically, so the client never needs to read `user_configurations` directly.
 
-> ⚠️ **Critical:** `user_mlp_not_completed` INNER JOINs `user_configurations`. If no row exists for the user, the view returns **zero rows** even when `user_mlp` has data. A `user_configurations` row **must be inserted at signup** (in `verify.tsx`) alongside the `user` row. Defaults: `mlp_limit: 20, daily_limit: 20, moosi_to_add: 0, monthly_fee: 0, yearly_fee: 0, free_trial_days: 30`.
+> ⚠️ **Critical:** `user_mlp_not_completed` INNER JOINs `user_configurations`. If no row exists for the user, the view returns **zero rows** even when `user_mlp` has data — an empty home screen with a perfectly good `user_mlp`.
+>
+> **The row is created server-side, not by the app.** `create_new_user()`, via the `new_user_trigger` on `auth.users`, writes the `user_configurations` row alongside the `public."user"` row at sign-up. The app used to insert one too; that insert always lost the primary-key race and its error was only logged, so it was removed (F36). **Do not add a client-side insert back** — the client has no business owning this row, and a failed insert here is invisible. If a user ever turns up with an empty plan, check the trigger, not the app.
 
 ### 5.9 Questionnaire
 
