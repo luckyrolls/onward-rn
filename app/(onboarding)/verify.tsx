@@ -15,18 +15,24 @@ import { supabase } from '@/lib/supabase';
 import { colors, typography, spacing, radius } from '@/theme';
 import { logger } from '@/lib/logger';
 
-// Postgres unique_violation, raised on the `user` insert when the email already belongs to
-// another profile (backend migration 079).
+// Postgres unique_violation. Our `user` insert can hit it two ways, and they mean opposite
+// things:
+//
+//   user_pkey      — our own row already exists, because create_new_user()
+//                    (new_user_trigger on auth.users) made it at sign-up. This is the
+//                    NORMAL path: our insert is only a fallback for when that trigger did
+//                    not run. Not an error.
+//   user_email_key — this email already belongs to a DIFFERENT auth account
+//                    (migration 079). A real duplicate.
+//
+// We tell them apart by re-reading our own row rather than by matching the constraint name
+// in the message, because Postgres reports whichever constraint it happened to hit first and
+// a trigger-created row collides on both at once. RLS only ever shows us our own row
+// (migration 078), so seeing one proves it is ours.
+//
+// A third case cannot reach here: inserting a row for someone else's id fails the RLS
+// policy's `id = auth.uid()` check with 42501, not 23505 (migration 112).
 const UNIQUE_VIOLATION = '23505';
-const USER_EMAIL_CONSTRAINT = 'user_email_key';
-
-// Match the constraint as well as the code, so only the email case gets the "account exists"
-// message. Any other unique violation on this insert keeps the generic handling rather than
-// telling a new user their account already exists.
-function isDuplicateEmail(err: { code?: string; message?: string; details?: string }): boolean {
-  if (err.code !== UNIQUE_VIOLATION) return false;
-  return `${err.message ?? ''} ${err.details ?? ''}`.includes(USER_EMAIL_CONSTRAINT);
-}
 
 export default function VerifyScreen() {
   const router = useRouter();
@@ -88,9 +94,9 @@ export default function VerifyScreen() {
 
     if (!existingById) {
       // No client-side email pre-check: RLS (backend migration 078) hides other users' rows, so
-      // looking one up by email always comes back empty. The duplicate-account guard lives in the
-      // database instead — UNIQUE (email) as `user_email_key` (migration 079) — and surfaces here
-      // as a 23505 on the insert.
+      // looking one up by email always comes back empty. The duplicate-account guard lives in
+      // the database instead and surfaces as a 23505 here — see the note on UNIQUE_VIOLATION
+      // above for the two constraints that produce it and why only one is a real duplicate.
       const { error: insertError } = await (supabase
         .from('user')
         .insert({
@@ -101,52 +107,52 @@ export default function VerifyScreen() {
         } as any) as any);
 
       if (insertError) {
-        if (isDuplicateEmail(insertError)) {
-          // A second auth account for an email that already owns a profile. Same Sentry event
-          // as the old pre-check, so this stays one issue across the change.
-          logger.captureException(
-            new Error('Duplicate auth account detected'),
-            {
-              userId,
-              email: verifiedEmail,
-              context: 'onboarding-insert',
-              constraint: USER_EMAIL_CONSTRAINT,
-              details: insertError.details ?? null,
-            }
-          );
-          // Sign the new, profile-less session out. Left signed in, AuthGuard finds no own `user`
-          // row, holds its splash over this screen and the message is never seen. The userId
-          // cache warmed above must go with it.
-          await supabase.auth.signOut();
-          queryClient.removeQueries({ queryKey: ['auth', 'userId'] });
+        if (insertError.code === UNIQUE_VIOLATION) {
+          // Which of the two cases? Re-read our own row; RLS shows us nothing else.
+          const { data: ownRow } = await (supabase
+            .from('user')
+            .select('id')
+            .eq('id', userId)
+            .maybeSingle() as any);
+
+          if (!ownRow) {
+            // user_email_key — a different auth account already owns this email.
+            logger.captureException(
+              new Error('Duplicate auth account detected'),
+              {
+                userId,
+                email: verifiedEmail,
+                context: 'onboarding-insert',
+                constraint: 'user_email_key',
+                details: insertError.details ?? null,
+              }
+            );
+            // Sign the new, profile-less session out. Left signed in, AuthGuard finds no own
+            // `user` row, holds its splash over this screen and the message is never seen.
+            // The userId cache warmed above must go with it.
+            await supabase.auth.signOut();
+            queryClient.removeQueries({ queryKey: ['auth', 'userId'] });
+            setLoading(false);
+            setCode('');
+            setStep('email');
+            setError('An account with this email already exists — sign in with it.');
+            return;
+          }
+          // user_pkey — create_new_user() already made our row. Nothing to do, nothing to
+          // report: this is the expected path whenever the sign-up trigger runs, and
+          // treating it as a duplicate account was wrong (F45).
+        } else {
+          logger.captureException(insertError, { userId, context: 'onboarding-insert' });
           setLoading(false);
-          setCode('');
-          setStep('email');
-          setError('An account with this email already exists — sign in with it.');
+          setError('Failed to create your account. Please try again.');
           return;
         }
-
-        logger.captureException(insertError, { userId, context: 'onboarding-insert' });
-        setLoading(false);
-        setError('Failed to create your account. Please try again.');
-        return;
       }
 
-      const { error: configError } = await supabase
-        .from('user_configurations')
-        .insert({
-          user_id: userId,
-          mlp_limit: 20,
-          daily_limit: 20,
-          moosi_to_add: 0,
-          monthly_fee: 0,
-          yearly_fee: 0,
-          free_trial_days: 30,
-        });
-
-      if (configError) {
-        logger.captureException(configError, { userId, context: 'onboarding-config-insert' });
-      }
+      // No user_configurations insert (F36): create_new_user() writes that row alongside
+      // `user` at sign-up, so this client insert always lost the primary-key race and its
+      // error was only logged. The MLP view still depends on the row existing — it just
+      // isn't ours to create.
     }
 
     setLoading(false);
