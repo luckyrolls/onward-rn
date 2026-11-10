@@ -7,14 +7,6 @@ import { BackendError } from '@/lib/backend';
 import type { FollowupAnswer } from '@/types/domain';
 import { colors, typography, spacing, radius } from '@/theme';
 
-function formatDue(iso: string | null): string {
-  if (iso === null) return 'soon';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? 'soon'
-    : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-}
-
 /**
  * Follow-ups, shown ABOVE the plan on home (api-contract §10).
  *
@@ -24,11 +16,12 @@ function formatDue(iso: string | null): string {
  */
 export default function FollowupsCard() {
   const router = useRouter();
-  const { data: rows = [] } = useFollowups();
+  const { data: all = [] } = useFollowups();
   const { mutate: answer } = useAnswerFollowup();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const rows = all.filter(({ show }) => show.kind === 'committed' && show.due);
   if (rows.length === 0) return null;
 
   const send = (followupId: string, lessonId: string, value: FollowupAnswer) => {
@@ -63,26 +56,6 @@ export default function FollowupsCard() {
                 {row.lesson_name ?? 'Activity'}
               </Text>
             </Pressable>
-
-            {show.kind === 'done' && <Text style={styles.done}>Done</Text>}
-
-            {show.kind === 'committed' && !show.due && (
-              <>
-                <Text style={styles.status}>You said you&rsquo;d do this</Text>
-                <Text style={styles.note}>We&rsquo;ll check in around {formatDue(row.due_at)}.</Text>
-                <View style={styles.actions}>
-                  <Pressable
-                    style={({ pressed }) => [styles.primary, pressed && styles.primaryPressed]}
-                    onPress={() => send(row.id, row.lesson_id, 'did_it')}
-                    disabled={busyId !== null}
-                  >
-                    <Text style={styles.primaryText}>
-                      {busyId === row.id ? 'Saving…' : 'I did it'}
-                    </Text>
-                  </Pressable>
-                </View>
-              </>
-            )}
 
             {show.kind === 'committed' && show.due && (
               <>
@@ -148,8 +121,6 @@ const styles = StyleSheet.create({
   item: { gap: spacing.xs },
   name: { ...typography.heading, color: colors.textPrimary },
   status: { ...typography.body, color: colors.textPrimary },
-  note: { ...typography.caption, color: colors.textSecondary },
-  done: { ...typography.body, color: colors.accent, fontWeight: '600' },
   actions: { flexDirection: 'row', gap: spacing.sm, paddingTop: spacing.xs },
   primary: {
     backgroundColor: colors.ctaBackground,

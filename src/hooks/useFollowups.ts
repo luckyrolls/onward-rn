@@ -40,8 +40,9 @@ export function followupDisplay(row: RecentFollowup, isDue: boolean): FollowupDi
  * follow-up at all — but it has no "is due" flag (F48). `/due` supplies exactly that, and
  * applies the asks and grace limits server-side.
  *
- * Returns only rows worth showing: skipped and lapsed are dropped, so an empty array means
- * the card hides itself.
+ * Returns EVERY row with its display state and lets each consumer filter, because they want
+ * different slices: the home card wants only what is due, the To do tab wants committed
+ * rows due or not, and the Completed list needs the skipped ones to exclude them.
  */
 export function useFollowups() {
   const { data: userId } = useUserId();
@@ -61,9 +62,10 @@ export function useFollowups() {
 
         const dueIds = new Set(due.followups.map(f => f.id));
 
-        return recent.followups
-          .map(row => ({ row, show: followupDisplay(row, dueIds.has(row.id)) }))
-          .filter(({ show }) => show.kind === 'committed' || show.kind === 'done');
+        return recent.followups.map(row => ({
+          row,
+          show: followupDisplay(row, dueIds.has(row.id)),
+        }));
       } catch (err) {
         // Signed out means nothing to show, not an error to surface.
         if (err instanceof BackendNoSessionError) return [];

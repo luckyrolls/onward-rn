@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { useUserId } from './useUserId';
+import { useFollowups } from './useFollowups';
 import type { MlpItem } from '@/types/domain';
 
 export function useCompletedItems() {
   const { data: userId } = useUserId();
+  const { data: followups } = useFollowups();
 
-  return useQuery({
+  const query = useQuery({
     queryKey: ['completed', userId],
     enabled: !!userId,
     staleTime: 5 * 60_000,
@@ -70,4 +72,26 @@ export function useCompletedItems() {
       });
     },
   });
+
+  // An ACTIVITY writes completed_items the moment any choice is made, so it would otherwise
+  // appear here while the user still owes the doing. Exclude anything whose follow-up is
+  // `committed` (still pending, including a lapsed one, since lapsed is derived from a
+  // committed row) or `skipped` (declined, so never "completed" in the user's eyes). An
+  // activity shows up here only once it is `done`.
+  //
+  // KNOWN GAP: /activity-followups/recent returns resolved rows for 14 days only, so a
+  // `skipped` row older than that drops out and its activity reappears here. Committed rows
+  // are always returned, so the pending case is reliable. Fixing the skipped case needs a
+  // server-side change, not a client one.
+  const pendingOrDeclined = new Set(
+    (followups ?? [])
+      .filter(({ row }) => row.status === 'committed' || row.status === 'skipped')
+      .map(({ row }) => row.lesson_id)
+  );
+
+  const data = query.data?.filter(
+    item => !(item.itemType === 'lesson' && pendingOrDeclined.has(item.itemId))
+  );
+
+  return { ...query, data };
 }

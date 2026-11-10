@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import { View, Text, Image, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useFollowups } from '@/hooks/useFollowups';
+import ActivityChoiceSheet from './ActivityChoiceSheet';
 import type { MlpItem } from '@/types/domain';
 import { colors, typography, spacing, radius } from '@/theme';
 import TopicChip from './TopicChip';
@@ -12,9 +15,22 @@ interface Props {
 
 export default function ItemCard({ item, variant = 'thumbnail' }: Props) {
   const router = useRouter();
+  const { data: followups = [] } = useFollowups();
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  // A PENDING activity opens the choice sheet instead of the cards, wherever it is tapped:
+  // the user already committed, so re-reading is the least likely thing they want. The
+  // cards stay reachable from the sheet's "Go through it again".
+  const pending = followups.find(
+    ({ row, show }) => row.lesson_id === item.itemId && show.kind === 'committed'
+  );
 
   const handlePress = () => {
     if (item.itemType === 'lesson') {
+      if (pending !== undefined) {
+        setSheetOpen(true);
+        return;
+      }
       router.push(`/(app)/lesson/${item.itemId}`);
     } else if (item.itemType === 'questionnaire') {
       router.push(`/(app)/questionnaire/${item.itemId}`);
@@ -22,6 +38,7 @@ export default function ItemCard({ item, variant = 'thumbnail' }: Props) {
   };
 
   return (
+    <>
     <Pressable
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
       onPress={handlePress}
@@ -59,6 +76,18 @@ export default function ItemCard({ item, variant = 'thumbnail' }: Props) {
         </>
       )}
     </Pressable>
+
+    {pending !== undefined && sheetOpen && (
+      <ActivityChoiceSheet
+        visible
+        onClose={() => setSheetOpen(false)}
+        lessonId={item.itemId}
+        lessonName={item.itemName}
+        followupId={pending.row.id}
+        isDue={pending.show.kind === 'committed' && pending.show.due}
+      />
+    )}
+    </>
   );
 }
 
