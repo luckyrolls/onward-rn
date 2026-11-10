@@ -7,14 +7,22 @@ interface Props {
   onDismiss: () => void;
 }
 
+/**
+ * The one-time tap-zone intro, shown on the first lesson OR activity the user opens
+ * (`has_seen_lesson_intro` is a single flag, and the screen renders both kinds).
+ *
+ * The copy therefore names neither kind and promises no quiz: a lesson with
+ * `with_quiz = false` and every activity would make that a lie, and this component has
+ * no access to the item to tell them apart.
+ */
 export default function LessonIntroOverlay({ visible, onDismiss }: Props) {
   return (
     <Modal visible={visible} animationType="fade" statusBarTranslucent transparent>
       <View style={styles.backdrop}>
         <View style={styles.card}>
-          <Text style={styles.heading}>How lessons work</Text>
+          <Text style={styles.heading}>How lessons & activities work</Text>
           <Text style={styles.body}>
-            Each lesson is a set of bite-sized cards. Navigate through them using taps:
+            Each one is a set of bite-sized cards. Navigate through them using taps:
           </Text>
 
           {/* Tap zone diagram */}
@@ -42,7 +50,7 @@ export default function LessonIntroOverlay({ visible, onDismiss }: Props) {
           </View>
 
           <Text style={styles.hint}>
-            Complete all cards to finish the lesson and unlock your quiz.
+            Get through all the cards to finish. If there's a quiz, it comes next.
           </Text>
 
           <Pressable style={styles.button} onPress={onDismiss}>
