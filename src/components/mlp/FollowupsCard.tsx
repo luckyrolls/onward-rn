@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useFollowups } from '@/hooks/useFollowups';
@@ -11,8 +11,13 @@ import { colors, typography, spacing, radius } from '@/theme';
  * Follow-ups, shown ABOVE the plan on home (api-contract §10).
  *
  * Its own card, never plan rows and never the plan query: a follow-up is not part of
- * `user_mlp` by design (contract invariants 1, 8). Hidden entirely when there is nothing
- * to show — skipped and lapsed rows are dropped upstream in useFollowups.
+ * `user_mlp` by design (contract invariants 1, 8).
+ *
+ * DUE items only — this card is the "Did you do it?" nudge. A commitment that is merely
+ * waiting lives in the To do tab, so the two surfaces never say the same thing twice.
+ * It hides itself when nothing is due, except while a "Did it" confirmation is still
+ * showing: resolving the last due row would otherwise unmount the card and take the
+ * confirmation with it.
  */
 export default function FollowupsCard() {
   const router = useRouter();
@@ -20,9 +25,22 @@ export default function FollowupsCard() {
   const { mutate: answer } = useAnswerFollowup();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // What the server just paid for a "Did it". Held in card state rather than row state
+  // because a resolved row leaves the due list immediately, taking any row-level
+  // confirmation with it — and when it was the only due row the card itself would unmount.
+  const [awarded, setAwarded] = useState<number | null>(null);
+
+  // Clear the confirmation after a few seconds so it doesn't sit on the home screen
+  // forever. Keyed on the value, so a second answer restarts the window.
+  useEffect(() => {
+    if (awarded === null) return;
+    const timer = setTimeout(() => setAwarded(null), 6000);
+    return () => clearTimeout(timer);
+  }, [awarded]);
 
   const rows = all.filter(({ show }) => show.kind === 'committed' && show.due);
-  if (rows.length === 0) return null;
+  // Stay mounted while a confirmation is showing, even with nothing left due.
+  if (rows.length === 0 && awarded === null) return null;
 
   const send = (followupId: string, lessonId: string, value: FollowupAnswer) => {
     setBusyId(followupId);
@@ -30,7 +48,12 @@ export default function FollowupsCard() {
     answer(
       { followupId, lessonId, answer: value },
       {
-        onSuccess: () => setBusyId(null),
+        onSuccess: ({ awarded: paid }) => {
+          setBusyId(null);
+          // Only a "Did it" resolves and pays; "Not yet" just moves the date, and the row
+          // stays on the card, so a confirmation there would be noise.
+          if (value === 'did_it') setAwarded(paid);
+        },
         onError: (err) => {
           setBusyId(null);
           setError(
@@ -47,6 +70,15 @@ export default function FollowupsCard() {
     <View style={styles.container}>
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Follow-ups</Text>
+
+        {awarded !== null && (
+          <View style={styles.confirm}>
+            <Text style={styles.confirmText}>Done</Text>
+            {/* Only ever the server's figure. It is legitimately 0 for an activity whose
+                award was already paid, so the line is conditional rather than assumed. */}
+            {awarded > 0 && <Text style={styles.confirmAward}>+{awarded} Moosies</Text>}
+          </View>
+        )}
 
         {rows.map(({ row, show }) => (
           <View key={row.id} style={styles.item}>
@@ -119,6 +151,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   item: { gap: spacing.xs },
+  confirm: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
+  confirmText: { ...typography.heading, color: colors.textPrimary },
+  confirmAward: { ...typography.heading, color: colors.accent, fontWeight: '700' },
   name: { ...typography.heading, color: colors.textPrimary },
   status: { ...typography.body, color: colors.textPrimary },
   actions: { flexDirection: 'row', gap: spacing.sm, paddingTop: spacing.xs },
