@@ -102,7 +102,7 @@ The app ships as two variants from one codebase and one EAS project, selected by
 
 | variant | app id | scheme | EAS profiles |
 |---|---|---|---|
-| `moosii` | `com.moosii.app` | `moosii` | `moosii` (preview), `moosii-dev` (dev client) |
+| `moosii` | `com.moosii.app` | `moosii` | `moosii` (preview), `moosii-dev` (dev client), `moosii-production` (store / TestFlight) |
 | `financial` | `com.moosii.app.financial` | `moosii-financial` | `financial`, `financial-dev` — **stubs** with `PLACEHOLDER-…` env until the second Supabase project and backend deployment exist |
 
 Build with `npx eas-cli@latest build --profile <profile> --platform <ios|android>`. The base profiles `development` / `preview` / `production` carry no env and are not built directly. The financial build must target its own backend deployment: the backend verifies app JWTs against the single Supabase project it is configured with, so a Moosii backend rejects financial tokens with 401. See `README.md` for the full build how-to. Anything that must differ per build in the future (an entitlement, an infoPlist key, a config plugin) goes in the `IDENTITY` table in `app.config.ts`, keyed off the variant, so it always moves together with the bundle identifier.

@@ -39,6 +39,12 @@
       }
     },
 
+    "moosii-production": {
+      "extends": "moosii",
+      "distribution": "store",
+      "autoIncrement": true
+    },
+
     "financial-dev": {
       "extends": "development",
       "env": {
