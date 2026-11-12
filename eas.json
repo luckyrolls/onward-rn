@@ -42,7 +42,8 @@
     "moosii-production": {
       "extends": "moosii",
       "distribution": "store",
-      "autoIncrement": true
+      "autoIncrement": true,
+      "channel": "production"
     },
 
     "financial-dev": {
