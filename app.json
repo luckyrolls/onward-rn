@@ -47,6 +47,12 @@
         "projectId": "c55619fb-c470-4ae5-9ea5-a4f6156d43bd"
       }
     },
-    "owner": "luckyrolls"
+    "owner": "luckyrolls",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/c55619fb-c470-4ae5-9ea5-a4f6156d43bd"
+    }
   }
 }

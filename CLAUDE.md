@@ -114,6 +114,16 @@ The app ships as two variants from one codebase and one EAS project, selected by
 
 Build with `npx eas-cli@latest build --profile <profile> --platform <ios|android>`. The base profiles `development` / `preview` / `production` carry no env and are not built directly. The financial build must target its own backend deployment: the backend verifies app JWTs against the single Supabase project it is configured with, so a Moosii backend rejects financial tokens with 401. See `README.md` for the full build how-to. Anything that must differ per build in the future (an entitlement, an infoPlist key, a config plugin) goes in the `IDENTITY` table in `app.config.ts`, keyed off the variant, so it always moves together with the bundle identifier.
 
+**`expo-updates` is installed** (EAS added it when configuring the first production
+build), so every build now fetches OTA updates from its profile's `channel`. **Publishing
+one is a release action and needs Mark's explicit go** — `eas update --channel production`
+reaches installed apps directly, with no review in between. Note that both variants share
+one EAS project and therefore one update URL, and `runtimeVersion` is `appVersion` for
+both, so **the channel is the only thing separating them**: `moosii` and `financial` both
+sit on `preview`, and `moosii-dev` and `financial-dev` both on `development`. Only
+`moosii-production` is on `production` today. Give the financial profiles their own
+channels before publishing anything to a shared one.
+
 ### SDK version and dependency rules
 
 The app is on **Expo SDK 58** — `expo@58.0.24`, React Native 0.88, React 19.3, TypeScript
