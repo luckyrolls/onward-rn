@@ -33,6 +33,13 @@ This is the v1 beta of the Moosii React Native app, replacing the FlutterFlow pr
 
 If you find yourself reaching for something out of scope, stop and surface it as a question instead.
 
+**Drift from the original list, recorded honestly.** The four screens above are still the
+core, but the app has grown past them with agreement: a multi-step onboarding flow
+(`app/(onboarding)/`, including a **non-functional paywall stub** — see §10), a five-tab
+shell where three tabs are `ComingSoon` placeholders, a streak row, and the activity /
+follow-up surfaces in §5.12. Treat the out-of-scope list as "do not add more of this
+without asking", not as a description of what the repo contains.
+
 ---
 
 ## 3. Tech stack
@@ -109,7 +116,7 @@ Build with `npx eas-cli@latest build --profile <profile> --platform <ios|android
 
 ### SDK version and dependency rules
 
-The app is on **Expo SDK 58** — `expo@58.0.19`, React Native 0.88, React 19.3, TypeScript
+The app is on **Expo SDK 58** — `expo@58.0.24`, React Native 0.88, React 19.3, TypeScript
 6.0.3. Four rules follow from how we got here; all four are load-bearing.
 
 **0. Node 22.13+ is required.** SDK 58's floor is `^22.13 || ^24.3 || >=26`, and odd-numbered
@@ -471,12 +478,67 @@ Columns used by the app:
 - `parenting_status text` — collected in onboarding (e.g. "Expecting", "New parent").
 - `financials text` — financial situation, collected in onboarding.
 - `onboarding_complete boolean` — set to `true` when onboarding finishes.
-- `moosies integer` — accumulated in-app currency. Awarded on first completion of lessons/questionnaires. Updated via read-then-write in `useAwardMoosies`.
+- `moosies integer` — accumulated in-app currency, and the running balance of the `moosie_awards` ledger. **Read-only from the client** — the award is paid by a server-side trigger (see §5.4). `useAwardMoosies` was deleted in F28; if you find a client-side write to this column, it is a bug.
 - `has_seen_mlp_intro boolean` — set `true` when user dismisses the 3-card MLP intro overlay.
 - `has_seen_lesson_intro boolean` — set `true` when user dismisses the lesson tap-zone intro.
 - `has_seen_questionnaire_intro boolean` — set `true` when user dismisses the questionnaire intro.
 
 The `useFirstTimeFlag(column)` hook manages any `has_seen_*` column generically. `useUserProfile` fetches the full profile. Both are in `src/hooks/`.
+
+### 5.12 Activities and follow-ups
+
+`lessons.kind` is `'lesson' | 'activity'` (backend migration 107). An **activity** is
+something the parent does in the world, not something they read — so it cannot be
+"completed" by reaching the last card.
+
+**An activity never completes locally.** `lesson/[id].tsx` does not call
+`useCompleteLesson` when `kind === 'activity'`; it renders `ActivityEndCard`, which offers
+three choices, and the backend writes `completed_items` itself:
+
+| choice | route | effect |
+|---|---|---|
+| "I did it" | `POST /activities/:lessonId/finish` | resolves and pays |
+| "I'll do it" | same route | creates a **committed** follow-up, due in `lessons.followup_after_days` |
+| "Not for me" | same route | **skipped** |
+
+"I'll do it" is hidden when `followup_after_days` is NULL — there is no date to schedule.
+
+**`user_activity_followups.status` is `committed | done | skipped`. "Lapsed" is derived,
+never stored**: committed, `due_at` has passed, and the row is absent from `/due`. `/due`
+applies `followup_max_asks` and `followup_grace_days` server-side, which is exactly why no
+client code reads `app_settings` — see `followupDisplay()` in `src/hooks/useFollowups.ts`.
+
+**`useFollowups` deliberately makes two reads.** `/activity-followups/recent` carries every
+committed row plus anything resolved in the last 14 days, and is the only way to show a
+resolved follow-up at all — but it has no "is due" flag (F48).
+`/activity-followups/due` supplies exactly that. The hook returns **every** row with its
+display state and lets each consumer filter, because they want different slices.
+
+Surfaces, and the slice each one takes:
+
+- **`FollowupsOverlay`** (home) — **due only**. A dialog over the MLP screen, asked **once
+  per app launch** (module-scope flag, not component state: the home screen remounts on
+  every tab switch). Dismissible; nothing is lost, because due rows stay in To do.
+- **`ToDoList`** (the "To do" tab) — **committed, due or not**, due ones badged. Lapsed rows
+  are left out: their asks or grace are spent.
+- **`ActivityChoiceSheet`** — what a pending activity opens instead of navigating, from the
+  To do tab or the plan.
+- **`useCompletedItems`** excludes activities whose follow-up is `committed` or `skipped`,
+  so an activity appears in Completed only once it is `done`.
+
+**Known gaps, all server-side — do not work around them in the app:**
+
+- `/recent` only returns resolved rows for 14 days, so a **`skipped` row older than that
+  drops out and its activity reappears in Completed**. Committed rows are always returned,
+  so the pending case is reliable.
+- `not_for_me` on an **existing committed row** is a server-side no-op until backend **R15**;
+  the app is already wired for it.
+- `did_it` on a **committed row** pays 0 until backend **migration 120** (118 broke it).
+  Judge a payment test by the `moosies` balance and a new `moosie_awards` row, **not** by
+  what the card says.
+
+A lesson's award is `lessons.points`, but an activity pays **0** when `lessons.kind =
+'activity'` (§5.4).
 
 ### 5.10 RLS
 RLS is enabled on every table the client touches: `user_mlp`, `completed_items`, `user_mlp_not_completed`, `lessons`, `segments`, `quiz_questions`, `quiz_answers`, `quiz_user_progress`, `user_lesson_progress`, `questionnaire`, `questionnaire_questions`, `questionnaire_answers`, `questionnaire_user_answers`, `user_questionnaire_progress`, `questionnaire_response`, `questionnaire_responses_tracks`, `children`, `user_tracks`. **Current state: all authenticated users share the same broad policy** — explicit `.eq('user_id', userId)` filters in hooks are load-bearing until per-user policies are added (see section 10 backlog). **Never use the service role key in this app.**
@@ -687,4 +749,30 @@ Items deferred that should be addressed before production release. Record here a
 
 - **MLP page size** — home screen currently fetches all `user_mlp` rows. Confirm desired
   page size with Idan (suggested default: 20) and add `.limit(20)` to `useUpcomingMlp`.
+
+### Before the first public release
+
+Found while assessing readiness for the first EAS iOS build (2026-11-12). The build config
+itself is now in place (`moosii-production`, §3); these are the product gaps.
+
+- **No native build has ever been produced.** Every check this repo has ever passed is a
+  bundler or config check. The first `eas build` is also the first time autolinking, pod
+  install, New Architecture codegen and Hermes-in-Xcode run against this dependency set.
+
+- **The paywall is a non-functional stub.** `app/(onboarding)/paywall.tsx` advertises
+  "7 days free, then $9.99/month" and "Subscription renews automatically", and the button
+  calls `completeOnboarding()` — nothing is charged and there is no IAP. Harmless for
+  **internal** TestFlight (no review); a near-certain rejection for external TestFlight or
+  the App Store. RevenueCat is the TODO at the top of that file.
+
+- **Three `ComingSoon` tabs ship in the tab bar** — Village, Chat, Toolbox, plus "Rewards
+  are coming". Same split: fine internally, Guideline 2.1 risk under review.
+
+- **App Review demo account vs. OTP-only auth.** Email OTP is the only sign-in path, and a
+  reviewer cannot receive the code. The fix is Supabase Auth's test-OTP feature — map one
+  demo address to a fixed code in the dashboard. **No app change needed**; do not add a
+  password path for this.
+
+- **No crash reporting.** `logger.captureException` is still the stub and `console.error`s
+  unconditionally, so it is also the one piece of console noise that ships in release.
 
