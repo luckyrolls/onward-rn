@@ -570,9 +570,16 @@ when off): **Games** (`EXPO_PUBLIC_DAILY_GAMES_ENABLED`) and **Take a Moment**
 - **Take a Moment** reads `src/content/moment/*.json`, copied from moosii-games fixtures and
   **pending clinician review**. No goals, scores, points, streaks or "done" states, ever; it must
   stay visibly separate from Games.
-- These screens follow the games' accessibility rules, which are stricter than the app's: text
-  at least 18pt, tap targets at least 44pt, nothing shown by colour alone. Shared bits live in
-  `src/components/play/ui.tsx`.
+- These screens use the app's tokens, `Button` and `OptionPicker`, and its header-bar and
+  bottom-sheet patterns. `src/components/play/ui.tsx` holds only what the app has no shared
+  component for: `PlayHeader` / `PlayTabHeader` (the dark header bar with an always-visible
+  Back), `PlayCard`, `ToggleChip`, `LiveMessage`, and `playColors` (board colours blended from the
+  palette). They follow the games' accessibility rules, which are stricter than the app's: text
+  at least 18pt, tap targets at least 44pt, nothing shown by colour alone.
+- **Breathing Garden** opens at 1 minute, usual pace, standard (first) pattern, with one Start
+  button. Length and pace are in the header's Options sheet; they last for the visit only (there
+  is no local preferences store). When a timed session ends it shows "Done" and "Go again":
+  no score, praise, event or points.
 - Progress lives in memory: leaving a game starts it over.
 
 ### 5.10 RLS
