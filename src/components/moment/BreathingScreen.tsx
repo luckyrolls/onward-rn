@@ -1,68 +1,138 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { parseBreathingPatternsTolerant, type BreathingPattern } from '@/vendor/moosii-games/core';
+import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { nextPace, parseBreathingPatternsTolerant, type BreathingPattern } from '@/vendor/moosii-games/core';
 import { useBreathing } from '@/vendor/moosii-games/react';
 import patternsFile from '@/content/moment/breathing-patterns.json';
-import { PlayButton, LiveMessage, styles as ui, CantOpen } from '@/components/play/ui';
+import Button from '@/components/ui/Button';
+import OptionPicker from '@/components/onboarding/OptionPicker';
+import { CantOpen, HeaderAction, LiveMessage, playText } from '@/components/play/ui';
+import { colors, radius, spacing, typography } from '@/theme';
 import { MomentFrame, momentColors as c } from './MomentFrame';
 import { rnClock, useReduceMotion } from './platform';
 
-const SESSIONS: { label: string; ms: number | null }[] = [
+type PaceChoice = 'Slower' | 'Usual' | 'Faster';
+
+const LENGTHS: { label: string; ms: number | null }[] = [
   { label: '1 min', ms: 60_000 },
   { label: '3 min', ms: 180_000 },
   { label: '5 min', ms: 300_000 },
   { label: 'No timer', ms: null },
 ];
+
+interface Settings {
+  length: string;
+  pace: PaceChoice;
+}
+
+/** 1 minute at the usual pace, with the standard pattern. */
+const DEFAULTS: Settings = { length: '1 min', pace: 'Usual' };
 const PETALS = Array.from({ length: 8 }, (_, i) => i * 45);
 
+/**
+ * Breathing Garden. Opens on the flower and one Start button; length and pace live in an
+ * Options sheet. Settings last for this visit only: the app has no local preferences store.
+ */
 export function BreathingScreen({ onLeave }: { onLeave: () => void }) {
   const parsed = useMemo(() => parseBreathingPatternsTolerant(patternsFile), []);
-  const [patternId, setPatternId] = useState<string | null>(null);
-  const [sessionMs, setSessionMs] = useState<number | null>(null);
+  const [chosen, setChosen] = useState<Settings>(DEFAULTS);
+  // What the garden runs with. A change made mid-session waits for the next session.
+  const [applied, setApplied] = useState<Settings>(DEFAULTS);
+  const [running, setRunning] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const chosenRef = useRef(chosen);
+  chosenRef.current = chosen;
+
+  if (!parsed.ok) {
+    return (
+      <MomentFrame title="Breathing Garden" onLeave={onLeave}>
+        <CantOpen what="Breathing Garden" />
+      </MomentFrame>
+    );
+  }
+  // The standard pattern is the first in the clinician-owned config.
+  const pattern = parsed.value.patterns[0]!;
+  const paces: PaceChoice[] = [
+    ...(nextPace(pattern, 1, 'slower') !== null ? (['Slower'] as const) : []),
+    'Usual',
+    ...(nextPace(pattern, 1, 'faster') !== null ? (['Faster'] as const) : []),
+  ];
+
+  const choose = (next: Settings) => {
+    setChosen(next);
+    if (!running) setApplied(next);
+  };
+  const onRunningChange = (isRunning: boolean, endedByTimer: boolean) => {
+    setRunning(isRunning);
+    if (isRunning) {
+      setEnded(false);
+      return;
+    }
+    setEnded(endedByTimer);
+    setApplied(chosenRef.current);
+  };
 
   return (
-    <MomentFrame title="Breathing Garden" onLeave={onLeave}>
-      {!parsed.ok ? (
-        <CantOpen what="Breathing Garden" />
-      ) : (
-        <ScrollView contentContainerStyle={s.content}>
-          {(() => {
-            const patterns = parsed.value.patterns;
-            const pattern = patterns.find((p) => p.id === patternId) ?? patterns[0]!;
-            return (
-              <Garden
-                key={pattern.id}
-                pattern={pattern}
-                patterns={patterns}
-                onPattern={setPatternId}
-                sessionMs={sessionMs}
-                onSession={setSessionMs}
-              />
-            );
-          })()}
-        </ScrollView>
-      )}
+    <MomentFrame
+      title="Breathing Garden"
+      onLeave={onLeave}
+      headerRight={<HeaderAction label="Options" accessibilityLabel="Options: length and pace" onPress={() => setOptionsOpen(true)} />}
+    >
+      <ScrollView contentContainerStyle={s.content}>
+        <Garden
+          key={`${applied.length}|${applied.pace}`}
+          pattern={pattern}
+          settings={applied}
+          ended={ended}
+          onRunningChange={onRunningChange}
+        />
+      </ScrollView>
+      <OptionsSheet
+        visible={optionsOpen}
+        settings={chosen}
+        paces={paces}
+        running={running}
+        onChange={choose}
+        onClose={() => setOptionsOpen(false)}
+      />
     </MomentFrame>
   );
 }
 
 function Garden({
   pattern,
-  patterns,
-  onPattern,
-  sessionMs,
-  onSession,
+  settings,
+  ended,
+  onRunningChange,
 }: {
   pattern: BreathingPattern;
-  patterns: BreathingPattern[];
-  onPattern: (id: string) => void;
-  sessionMs: number | null;
-  onSession: (ms: number | null) => void;
+  settings: Settings;
+  ended: boolean;
+  onRunningChange: (running: boolean, endedByTimer: boolean) => void;
 }) {
+  const sessionMs = LENGTHS.find((l) => l.label === settings.length)?.ms ?? null;
   const breath = useBreathing(pattern, { clock: rnClock, sessionMs });
   const reduced = useReduceMotion();
   const open = useRef(new Animated.Value(0)).current;
   const isOpen = breath.phase === 'inhale' || breath.phase === 'hold_in';
+  const stoppedByPlayer = useRef(false);
+  const wasRunning = useRef(false);
+
+  // Apply the chosen pace once, one step either way, within the validator's bounds.
+  useEffect(() => {
+    if (settings.pace === 'Slower') breath.slower();
+    if (settings.pace === 'Faster') breath.faster();
+    // The garden remounts whenever the settings change, so this runs once per setting.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Tell the screen when a session starts or ends, and whether the timer ended it.
+  useEffect(() => {
+    if (breath.running === wasRunning.current) return;
+    wasRunning.current = breath.running;
+    onRunningChange(breath.running, !breath.running && !stoppedByPlayer.current);
+    stoppedByPlayer.current = false;
+  }, [breath.running, onRunningChange]);
 
   // One native-driven animation per phase, lasting exactly the time left in that phase.
   useEffect(() => {
@@ -75,6 +145,11 @@ function Garden({
     anim.start();
     return () => anim.stop();
   }, [breath.phaseSerial, breath.running, breath.phaseRemainingMs, isOpen, open]);
+
+  const stop = () => {
+    stoppedByPlayer.current = true;
+    breath.stop();
+  };
 
   // Reduced motion: no scaling or turning, only a fade between dim and full colour.
   const outer = reduced
@@ -94,6 +169,8 @@ function Garden({
         ],
       };
 
+  const summary = `${settings.length === 'No timer' ? 'No timer' : settings.length.replace('min', 'minute')} · ${settings.pace.toLowerCase()} pace`;
+
   return (
     <View style={s.garden}>
       <View style={s.flower} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -111,47 +188,66 @@ function Garden({
       </View>
 
       <View style={s.phase}>
-        <LiveMessage text={breath.phaseText} />
+        <LiveMessage text={breath.running ? breath.phaseText : ended ? 'Done' : null} />
       </View>
 
-      {breath.running ? <PlayButton label="Stop" onPress={breath.stop} /> : <PlayButton label="Start" primary onPress={breath.start} />}
-      <Text style={ui.muted}>Follow the flower if you like, or just watch.</Text>
-
-      {patterns.length > 1 && (
-        <View style={s.group}>
-          <Text style={ui.h3}>Pattern</Text>
-          {patterns.map((p) => (
-            <PlayButton key={p.id} label={p.label} selected={p.id === pattern.id} onPress={() => onPattern(p.id)} />
-          ))}
-        </View>
-      )}
-
-      <View style={s.group}>
-        <Text style={ui.h3}>How long</Text>
-        <View style={ui.row}>
-          {SESSIONS.map((o) => (
-            <PlayButton key={o.label} label={o.label} selected={sessionMs === o.ms} onPress={() => onSession(o.ms)} />
-          ))}
-        </View>
+      <View style={s.action}>
+        {breath.running ? (
+          <Button label="Stop" variant="secondary" onPress={stop} />
+        ) : (
+          <Button label={ended ? 'Go again' : 'Start'} onPress={breath.start} />
+        )}
       </View>
-
-      <View style={s.group}>
-        <Text style={ui.h3}>Pace</Text>
-        <View style={[ui.row, { alignItems: 'center' }]}>
-          <PlayButton label="Slower" onPress={breath.slower} disabled={!breath.canSlower} />
-          <Text style={[ui.body, { fontWeight: '600' }]} accessibilityLiveRegion="polite">
-            {breath.paceText}
-          </Text>
-          <PlayButton label="Faster" onPress={breath.faster} disabled={!breath.canFaster} />
-        </View>
-      </View>
+      <Text style={[playText.muted, s.centred]}>{ended ? summary : `${summary}. Follow the flower if you like, or just watch.`}</Text>
     </View>
   );
 }
 
+/** The app's bottom-sheet pattern (as in the activity choice sheet), with two option lists. */
+function OptionsSheet({
+  visible,
+  settings,
+  paces,
+  running,
+  onChange,
+  onClose,
+}: {
+  visible: boolean;
+  settings: Settings;
+  paces: PaceChoice[];
+  running: boolean;
+  onChange: (next: Settings) => void;
+  onClose: () => void;
+}) {
+  return (
+    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
+      <Pressable style={s.backdrop} onPress={onClose} accessibilityLabel="Close options">
+        <Pressable style={s.sheet} onPress={() => {}} accessibilityViewIsModal>
+          <Text style={s.sheetTitle} accessibilityRole="header">
+            Options
+          </Text>
+
+          <Text style={s.label}>Length</Text>
+          <OptionPicker
+            options={LENGTHS.map((l) => l.label)}
+            selected={settings.length}
+            onSelect={(length) => onChange({ ...settings, length })}
+          />
+
+          <Text style={s.label}>Pace</Text>
+          <OptionPicker options={paces} selected={settings.pace} onSelect={(pace) => onChange({ ...settings, pace: pace as PaceChoice })} />
+
+          {running && <Text style={playText.muted}>Changes start with your next session.</Text>}
+          <Button label="Close" variant="ghost" onPress={onClose} />
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
 const s = StyleSheet.create({
-  content: { paddingBottom: 48 },
-  garden: { alignItems: 'center', gap: 16 },
+  content: { paddingBottom: spacing.xxl },
+  garden: { alignItems: 'center', gap: spacing.lg },
   flower: { width: 240, height: 240, alignItems: 'center', justifyContent: 'center' },
   layer: { position: 'absolute', width: 240, height: 240, alignItems: 'center', justifyContent: 'center' },
   petal: { position: 'absolute', borderWidth: 1.5, borderColor: c.petalEdge },
@@ -159,5 +255,17 @@ const s = StyleSheet.create({
   petalInner: { width: 36, height: 72, borderRadius: 18, backgroundColor: c.petalInner },
   centre: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.petalCentre, borderWidth: 1.5, borderColor: c.petalEdge },
   phase: { minHeight: 40, alignItems: 'center' },
-  group: { alignSelf: 'stretch', gap: 8, alignItems: 'center' },
+  action: { alignSelf: 'stretch' },
+  centred: { textAlign: 'center' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  sheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    padding: spacing.xl,
+    paddingBottom: spacing.xxl,
+    gap: spacing.md,
+  },
+  sheetTitle: { ...typography.title, color: colors.textPrimary, textAlign: 'center' },
+  label: { ...typography.heading, color: colors.textPrimary, marginTop: spacing.sm },
 });

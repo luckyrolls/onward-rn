@@ -1,14 +1,16 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { playColors, styles as ui } from '@/components/play/ui';
-import { momentColors } from '@/components/moment/MomentFrame';
-import { radius, spacing } from '@/theme';
+import { Droplets, Flower2, Footprints } from 'lucide-react-native';
+import { PlayCard, PlayTabHeader, playText } from '@/components/play/ui';
+import { colors, spacing } from '@/theme';
 
-const MOMENT_ACTIVITIES = [
-  { id: 'breathing', title: 'Breathing Garden', blurb: 'A flower that opens and closes with your breath.' },
-  { id: 'pond', title: 'Ripple Pond', blurb: 'Tap the water and watch the rings spread.' },
-  { id: 'grounding', title: 'Grounding', blurb: '5-4-3-2-1, one step at a time.' },
+const ICON = { color: colors.primary, size: 28, strokeWidth: 1.5 } as const;
+
+const ACTIVITIES = [
+  { id: 'breathing', title: 'Breathing Garden', blurb: 'A flower that opens and closes with your breath.', icon: <Flower2 {...ICON} /> },
+  { id: 'pond', title: 'Ripple Pond', blurb: 'Tap the water and watch the rings spread.', icon: <Droplets {...ICON} /> },
+  { id: 'grounding', title: 'Grounding', blurb: '5-4-3-2-1, one step at a time.', icon: <Footprints {...ICON} /> },
 ] as const;
 
 /**
@@ -18,22 +20,17 @@ const MOMENT_ACTIVITIES = [
 export default function TakeAMoment() {
   return (
     <SafeAreaView style={s.screen} edges={['top']}>
-      <ScrollView contentContainerStyle={s.content}>
-        <Text style={ui.h2} accessibilityRole="header">
-          Take a Moment
-        </Text>
-        <Text style={ui.muted}>A separate, quiet space. Nothing to win, score or finish.</Text>
-        {MOMENT_ACTIVITIES.map((a) => (
-          <Pressable
+      <PlayTabHeader title="Take a Moment" />
+      <ScrollView style={s.scroll} contentContainerStyle={s.content}>
+        <Text style={playText.muted}>A separate, quiet space. Nothing to win, score or finish.</Text>
+        {ACTIVITIES.map((a) => (
+          <PlayCard
             key={a.id}
+            icon={a.icon}
+            title={a.title}
+            description={a.blurb}
             onPress={() => router.push({ pathname: '/moment/[activity]', params: { activity: a.id } })}
-            accessibilityRole="button"
-            accessibilityLabel={`${a.title}. ${a.blurb}`}
-            style={({ pressed }) => [s.card, pressed && ui.pressed]}
-          >
-            <Text style={ui.h3}>{a.title}</Text>
-            <Text style={ui.body}>{a.blurb}</Text>
-          </Pressable>
+          />
         ))}
       </ScrollView>
     </SafeAreaView>
@@ -41,15 +38,7 @@ export default function TakeAMoment() {
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: momentColors.bg },
-  content: { padding: spacing.lg, gap: spacing.md },
-  card: {
-    minHeight: 44,
-    gap: spacing.xs,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: playColors.border,
-    backgroundColor: playColors.surface,
-  },
+  screen: { flex: 1, backgroundColor: colors.primary },
+  scroll: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.xl, gap: spacing.md },
 });

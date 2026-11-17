@@ -3,22 +3,21 @@ import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View, type La
 import {
   SUDOKU_CHECK_NO,
   SUDOKU_CHECK_YES,
-  SUDOKU_DISPLAY_NAME,
   SUDOKU_HINT_CLOSE,
   type SudokuDifficulty,
   type SudokuPuzzle,
 } from '@/vendor/moosii-games/core';
 import { useSudokuGame, type SudokuCell, type SudokuGame as Game, type SudokuHintPanel } from '@/vendor/moosii-games/react';
-import { LiveMessage, PlayButton, playColors as c, styles as ui } from '@/components/play/ui';
+import Button from '@/components/ui/Button';
+import { LiveMessage, playColors as c, playText, ToggleChip } from '@/components/play/ui';
+import { radius, spacing, typography } from '@/theme';
 
 export const SUDOKU_LEVEL_LABEL: Record<SudokuDifficulty, string> = { gentle: 'Gentle', medium: 'Medium', harder: 'Harder' };
 
-const HINT = '#6a3fb5';
-const HINT_BG = '#ece6f7';
-
 /**
  * One Sudoku game. All behaviour comes from the shared useSudokuGame hook; this is layout only.
- * Progress lives in memory, so leaving the screen starts the puzzle over.
+ * Progress lives in memory, so leaving the screen starts the puzzle over. The screen's header
+ * carries the way back.
  */
 export default function SudokuGame({ puzzle, onBack }: { puzzle: SudokuPuzzle; onBack: () => void }) {
   const [width, setWidth] = useState(0);
@@ -29,10 +28,6 @@ export default function SudokuGame({ puzzle, onBack }: { puzzle: SudokuPuzzle; o
 
   return (
     <View style={s.game} onLayout={(e: LayoutChangeEvent) => setWidth(Math.floor(e.nativeEvent.layout.width))}>
-      <Text style={ui.h2} accessibilityRole="header">
-        {SUDOKU_DISPLAY_NAME} · {SUDOKU_LEVEL_LABEL[puzzle.difficulty]}
-      </Text>
-
       {cellSize > 0 && (
         <View style={[s.grid, { width: cellSize * game.size + 6 }]}>
           {rows.map((row, r) => (
@@ -49,24 +44,24 @@ export default function SudokuGame({ puzzle, onBack }: { puzzle: SudokuPuzzle; o
       {!game.isComplete && game.hintPanel && <HintPanel game={game} panel={game.hintPanel} />}
 
       {game.isComplete ? (
-        <View style={s.game}>
-          <Text style={ui.h2} accessibilityRole="header">
+        <View style={s.card}>
+          <Text style={playText.title} accessibilityRole="header">
             {game.status === 'solved' ? 'Solved ✓' : 'Done'}
           </Text>
-          {game.messageText && <Text style={ui.body}>{game.messageText}</Text>}
+          {game.messageText && <Text style={playText.body}>{game.messageText}</Text>}
           <Text style={s.share} selectable>
             {game.shareText}
           </Text>
-          <PlayButton label="← Back to games" onPress={onBack} />
+          <Button label="Back to games" variant="secondary" onPress={onBack} />
         </View>
       ) : (
-        <NumberPad game={game} onBack={onBack} />
+        <NumberPad game={game} />
       )}
     </View>
   );
 }
 
-/** The hint area. The words are one live, accessible group; the buttons sit beside it. No animation. */
+/** The hint area. The words are one live, accessible group; the buttons sit below it. No animation. */
 function HintPanel({ game, panel }: { game: Game; panel: SudokuHintPanel }) {
   useEffect(() => {
     // Android honours accessibilityLiveRegion; iOS needs an explicit announcement.
@@ -74,22 +69,20 @@ function HintPanel({ game, panel }: { game: Game; panel: SudokuHintPanel }) {
   }, [panel.spoken]);
   const check = panel.kind === 'check_offer' || panel.kind === 'check_shown';
   return (
-    <View style={[s.hint, check && s.hintCheck]}>
-      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={panel.spoken}>
-        {panel.title && <Text style={[ui.body, s.bold]}>{panel.title}</Text>}
-        {panel.name && <Text style={[ui.body, s.bold, { color: HINT }]}>{panel.name}</Text>}
-        {panel.text !== '' && <Text style={ui.body}>{panel.text}</Text>}
+    <View style={[s.card, s.hint, check && s.hintCheck]}>
+      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={panel.spoken} style={s.hintWords}>
+        {panel.title && <Text style={playText.heading}>{panel.title}</Text>}
+        {panel.name && <Text style={[playText.body, s.hintName]}>{panel.name}</Text>}
+        {panel.text !== '' && <Text style={playText.body}>{panel.text}</Text>}
       </View>
-      <View style={ui.row}>
-        {panel.kind === 'check_offer' ? (
-          <>
-            <PlayButton label={SUDOKU_CHECK_YES} primary onPress={game.showWrongEntry} />
-            <PlayButton label={SUDOKU_CHECK_NO} onPress={game.dismissHint} />
-          </>
-        ) : (
-          <PlayButton label={SUDOKU_HINT_CLOSE} onPress={game.dismissHint} />
-        )}
-      </View>
+      {panel.kind === 'check_offer' ? (
+        <View style={s.buttonRow}>
+          <Button label={SUDOKU_CHECK_YES} compact onPress={game.showWrongEntry} />
+          <Button label={SUDOKU_CHECK_NO} variant="secondary" compact onPress={game.dismissHint} />
+        </View>
+      ) : (
+        <Button label={SUDOKU_HINT_CLOSE} variant="ghost" compact onPress={game.dismissHint} />
+      )}
     </View>
   );
 }
@@ -112,9 +105,9 @@ function Cell({ cell, game, size }: { cell: SudokuCell; game: Game; size: number
         boxBottom && s.boxBottom,
         cell.related && s.related,
         cell.sameDigit && s.same,
+        cell.hintArea && s.hintArea,
         cell.selected && s.selected,
         cell.conflict && s.conflict,
-        cell.hintArea && s.hintArea,
       ]}
     >
       {/* Hint marks are separate frames with uniform borders (iOS draws dotted borders only when
@@ -131,8 +124,8 @@ function Cell({ cell, game, size }: { cell: SudokuCell; game: Game; size: number
             s.digit,
             { fontSize: digitSize },
             cell.given ? s.given : s.entry,
-            cell.conflict && s.conflictDigit,
-            cell.hintReason && s.hintReasonDigit,
+            cell.conflict && s.underlined,
+            cell.hintReason && s.underlined,
           ]}
         >
           {cell.digit}
@@ -151,8 +144,8 @@ function Cell({ cell, game, size }: { cell: SudokuCell; game: Game; size: number
   );
 }
 
-/** Digits wrap so every button stays at least 44pt. */
-function NumberPad({ game, onBack }: { game: Game; onBack: () => void }) {
+/** Digits wrap so every key stays at least 44pt. */
+function NumberPad({ game }: { game: Game }) {
   const digits = Array.from({ length: game.size }, (_, i) => i + 1);
   return (
     <View style={s.pad}>
@@ -163,80 +156,92 @@ function NumberPad({ game, onBack }: { game: Game; onBack: () => void }) {
             onPress={() => game.enter(d)}
             accessibilityRole="button"
             accessibilityLabel={game.notesMode ? `Note ${d}` : `${d}`}
-            style={({ pressed }) => [s.padDigit, { width: game.size === 9 ? '18%' : '31%' }, game.notesMode && s.padDigitNotes, pressed && ui.pressed]}
+            style={({ pressed }) => [s.key, { width: game.size === 9 ? '18%' : '31%' }, game.notesMode && s.keyNotes, pressed && s.keyPressed]}
           >
-            <Text maxFontSizeMultiplier={1.2} style={[s.padDigitText, game.notesMode && s.padDigitTextNotes]}>
+            <Text maxFontSizeMultiplier={1.2} style={[s.keyText, game.notesMode && s.keyTextNotes]}>
               {d}
             </Text>
           </Pressable>
         ))}
       </View>
-      <View style={ui.row}>
-        <PlayButton label={game.notesMode ? 'Notes: on' : 'Notes: off'} selected={game.notesMode} onPress={game.toggleNotes} />
-        <PlayButton label="Clear" onPress={game.clear} />
-        <PlayButton label="Undo" onPress={game.undo} disabled={!game.canUndo} />
-        <PlayButton label={game.hintButtonLabel} onPress={game.hint} />
-        <PlayButton label="Finish it for me" onPress={game.reveal} />
-        <PlayButton
-          label={game.showConflicts ? 'Show conflicts: on' : 'Show conflicts: off'}
-          selected={game.showConflicts}
-          onPress={() => game.setShowConflicts(!game.showConflicts)}
-        />
-        <PlayButton label="← Back" accessibilityLabel={`Back, leave ${SUDOKU_DISPLAY_NAME}`} onPress={onBack} />
+      <View style={s.buttonRow}>
+        <ToggleChip label="Notes" on={game.notesMode} onPress={game.toggleNotes} />
+        <Button label="Clear" variant="secondary" compact onPress={game.clear} />
+        <Button label="Undo" variant="secondary" compact onPress={game.undo} disabled={!game.canUndo} />
+        <Button label={game.hintButtonLabel} variant="secondary" compact onPress={game.hint} />
+      </View>
+      <View style={s.buttonRow}>
+        <ToggleChip label="Show conflicts" on={game.showConflicts} onPress={() => game.setShowConflicts(!game.showConflicts)} />
+        <Button label="Finish it for me" variant="ghost" compact onPress={game.reveal} />
       </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  game: { gap: 12 },
-  grid: { borderWidth: 3, borderColor: c.text, borderRadius: 6, overflow: 'hidden', backgroundColor: c.surface },
+  game: { gap: spacing.md },
+  grid: { borderWidth: 3, borderColor: c.line, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: c.surface, alignSelf: 'center' },
   row: { flexDirection: 'row' },
   cell: {
     alignItems: 'center',
     justifyContent: 'center',
     borderRightWidth: StyleSheet.hairlineWidth,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: c.border,
+    borderColor: c.hairline,
     backgroundColor: c.surface,
   },
-  boxRight: { borderRightWidth: 3, borderRightColor: c.text },
-  boxBottom: { borderBottomWidth: 3, borderBottomColor: c.text },
-  related: { backgroundColor: '#f1ebe0' },
-  same: { backgroundColor: '#dfe8f5' },
-  selected: { backgroundColor: '#c9dbf4', borderWidth: 3, borderColor: c.text },
+  boxRight: { borderRightWidth: 3, borderRightColor: c.line },
+  boxBottom: { borderBottomWidth: 3, borderBottomColor: c.line },
+  related: { backgroundColor: c.related },
+  same: { backgroundColor: c.same },
+  selected: { backgroundColor: c.selected, borderWidth: 3, borderColor: c.line },
+  // Conflicts: a dashed red-orange frame and an underline, never colour alone.
   conflict: { borderStyle: 'dashed', borderWidth: 2, borderColor: c.attention },
   digit: { width: '100%', textAlign: 'center' },
-  given: { fontWeight: '800', color: c.text },
-  entry: { fontWeight: '400', color: c.entry },
-  conflictDigit: { color: c.attention, textDecorationLine: 'underline', textDecorationStyle: 'solid' },
-  // Hints: the unit gets a tint and a dotted frame, reasons a thick frame and an underline, the
-  // target a ring, and an entry that doesn't fit a thick dotted frame.
-  hintArea: { backgroundColor: HINT_BG },
-  hintAreaFrame: { position: 'absolute', top: 2, left: 2, right: 2, bottom: 2, borderWidth: 2, borderStyle: 'dotted', borderColor: HINT },
-  hintReasonFrame: { position: 'absolute', top: 1, left: 1, right: 1, bottom: 1, borderWidth: 3, borderColor: HINT },
-  hintReasonDigit: { textDecorationLine: 'underline', textDecorationColor: HINT },
-  hintRing: { position: 'absolute', top: '12%', left: '12%', right: '12%', bottom: '12%', borderWidth: 3, borderColor: HINT },
+  // Givens and entries differ by weight first, then colour.
+  given: { fontWeight: '800', color: c.textPrimary },
+  entry: { fontWeight: '400', color: c.textSecondary },
+  underlined: { textDecorationLine: 'underline', textDecorationStyle: 'solid', textDecorationColor: c.textPrimary },
+  // Hints: the unit gets a wash and a dotted frame, reasons a solid frame and an underline, the
+  // target a ring, and an entry that doesn't fit a thick dotted red-orange frame.
+  hintArea: { backgroundColor: c.hintWash },
+  hintAreaFrame: { position: 'absolute', top: 2, left: 2, right: 2, bottom: 2, borderWidth: 2, borderStyle: 'dotted', borderColor: c.hint },
+  hintReasonFrame: { position: 'absolute', top: 1, left: 1, right: 1, bottom: 1, borderWidth: 3, borderColor: c.hint },
+  hintRing: { position: 'absolute', top: '12%', left: '12%', right: '12%', bottom: '12%', borderWidth: 3, borderColor: c.hint },
   doesntFit: { position: 'absolute', top: 3, left: 3, right: 3, bottom: 3, borderWidth: 4, borderStyle: 'dotted', borderColor: c.attention },
-  hint: { gap: 8, padding: 12, borderWidth: 2, borderLeftWidth: 6, borderRadius: 12, borderColor: HINT, backgroundColor: c.surface },
-  hintCheck: { borderColor: c.attention, borderStyle: 'dashed' },
-  bold: { fontWeight: '700' },
+  card: {
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: c.surface,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  hint: { borderLeftWidth: 6, borderLeftColor: c.hint },
+  hintCheck: { borderLeftColor: c.attention, borderWidth: 2, borderStyle: 'dashed', borderColor: c.attention, borderLeftWidth: 6 },
+  hintWords: { gap: spacing.xs },
+  hintName: { fontWeight: '700' },
   notes: { flex: 1, width: '100%', flexDirection: 'row', flexWrap: 'wrap', padding: 1 },
-  note: { width: '33.3%', textAlign: 'center', fontWeight: '600', color: c.muted },
-  pad: { gap: 10 },
-  digits: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'flex-start' },
-  padDigit: {
+  note: { width: '33.3%', textAlign: 'center', fontWeight: '600', color: c.textSecondary },
+  pad: { gap: spacing.md },
+  digits: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center' },
+  key: {
     minWidth: 44,
-    minHeight: 50,
+    minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: c.border,
-    backgroundColor: c.tile,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: c.line,
+    backgroundColor: c.surface,
   },
-  padDigitNotes: { borderStyle: 'dashed' },
-  padDigitText: { width: '100%', textAlign: 'center', fontSize: 24, fontWeight: '700', color: c.text },
-  padDigitTextNotes: { fontSize: 18, fontWeight: '500' },
-  share: { fontSize: 22, lineHeight: 30, color: c.text },
+  keyNotes: { borderStyle: 'dashed', backgroundColor: c.key },
+  keyPressed: { backgroundColor: c.accentBackground },
+  keyText: { width: '100%', textAlign: 'center', fontSize: 24, fontWeight: '700', color: c.textPrimary },
+  keyTextNotes: { fontSize: 18, fontWeight: '500' },
+  buttonRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  share: { ...typography.title, color: c.textPrimary },
 });

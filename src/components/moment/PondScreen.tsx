@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import type { Leaf, PondConfig, RippleView } from '@/vendor/moosii-games/core';
 import { useRipples } from '@/vendor/moosii-games/react';
-import { styles as ui } from '@/components/play/ui';
+import { playText } from '@/components/play/ui';
 import { MomentFrame, momentColors as c } from './MomentFrame';
 import { rnClock, useReduceMotion } from './platform';
 
@@ -23,7 +23,7 @@ export function PondScreen({ onLeave }: { onLeave: () => void }) {
 
   return (
     <MomentFrame title="Ripple Pond" onLeave={onLeave}>
-      <Text style={ui.muted}>Tap the water anywhere.</Text>
+      <Text style={playText.muted}>Tap the water anywhere.</Text>
       <Pressable
         style={s.pond}
         onLayout={onLayout}
@@ -154,7 +154,7 @@ const s = StyleSheet.create({
     overflow: 'hidden',
     borderRadius: 24,
     borderWidth: 2,
-    borderColor: '#cfc6b8',
+    borderColor: c.pondEdge,
     backgroundColor: c.water,
   },
   ring: { position: 'absolute', borderWidth: 3, borderColor: c.ring, shadowColor: c.ringShade, shadowOpacity: 1, shadowRadius: 1, shadowOffset: { width: 0, height: 0 } },

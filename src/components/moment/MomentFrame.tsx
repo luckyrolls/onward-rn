@@ -1,47 +1,47 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { PlayButton, playColors as colors, styles as ui } from '@/components/play/ui';
+import { StyleSheet, View } from 'react-native';
+import { PlayHeader } from '@/components/play/ui';
+import { colors, palette, spacing } from '@/theme';
 
-/** Always-visible leave button plus title, shared by the three activities. */
+/** The app's header bar with an always-visible way to leave, plus the activity's content. */
 export function MomentFrame({
   title,
   onLeave,
-  leaveLabel = 'Back',
+  leaveLabel,
+  headerRight,
   children,
 }: {
   title: string;
   onLeave: () => void;
+  /** Shown beside the back arrow, e.g. "Stop anytime". */
   leaveLabel?: string;
+  headerRight?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <View style={s.frame}>
-      <View style={s.bar}>
-        <PlayButton label={`← ${leaveLabel}`} accessibilityLabel={`${leaveLabel}, leave ${title}`} onPress={onLeave} />
-        <Text style={ui.h2} accessibilityRole="header">
-          {title}
-        </Text>
-      </View>
-      {children}
+      <PlayHeader title={title} onBack={onLeave} backLabel={leaveLabel} right={headerRight} />
+      <View style={s.body}>{children}</View>
     </View>
   );
 }
 
+/** Take a Moment visuals, all from the app palette. Decorative only: no text sits on them. */
 export const momentColors = {
-  bg: '#f5f1ea',
-  petalOuter: '#b9a3d9',
-  petalInner: '#f2b98f',
-  petalCentre: '#e2b24a',
-  petalEdge: '#5d4a7a',
-  water: '#a9cbdc',
+  bg: colors.background,
+  petalOuter: palette.lavender,
+  petalInner: palette.coralOrange,
+  petalCentre: palette.buddhaGold,
+  petalEdge: palette.moosiiPurple,
+  water: '#DCCCDD', // lavender softened toward white
   ring: 'rgba(255,255,255,0.95)',
-  ringShade: 'rgba(22,64,92,0.45)',
-  leaf: '#b9853b',
-  leafEdge: '#6e4a17',
-  text: colors.text,
+  ringShade: 'rgba(69,28,70,0.45)', // moosiiPurple
+  leaf: palette.lightBuddha,
+  leafEdge: palette.darkBuddha,
+  pondEdge: palette.lavender,
 };
 
 const s = StyleSheet.create({
-  frame: { flex: 1, gap: 16, padding: 16, backgroundColor: momentColors.bg },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
+  frame: { flex: 1, backgroundColor: colors.primary },
+  body: { flex: 1, gap: spacing.lg, padding: spacing.lg, backgroundColor: momentColors.bg },
 });
