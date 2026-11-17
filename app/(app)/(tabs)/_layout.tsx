@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
-import { Home, Users, Trophy, MessageCircle, Wrench } from 'lucide-react-native';
+import { Flower2, Home, MessageCircle, Puzzle, Trophy } from 'lucide-react-native';
+import { featureFlags } from '@/config/featureFlags';
 import { colors } from '@/theme';
 
 export default function TabsLayout() {
@@ -19,11 +20,14 @@ export default function TabsLayout() {
           tabBarIcon: ({ color }) => <Home color={color} size={24} strokeWidth={1.5} />,
         }}
       />
+      {/* Games and Take a Moment are separate tabs on purpose: relaxation has no scores or
+          "done" states, so it must never look like part of Daily Games. Hidden unless flagged on. */}
       <Tabs.Screen
-        name="village"
+        name="games"
         options={{
-          title: 'Village',
-          tabBarIcon: ({ color }) => <Users color={color} size={24} strokeWidth={1.5} />,
+          title: 'Games',
+          href: featureFlags.dailyGamesEnabled ? undefined : null,
+          tabBarIcon: ({ color }) => <Puzzle color={color} size={24} strokeWidth={1.5} />,
         }}
       />
       <Tabs.Screen
@@ -41,10 +45,11 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="toolbox"
+        name="moment"
         options={{
-          title: 'Toolbox',
-          tabBarIcon: ({ color }) => <Wrench color={color} size={24} strokeWidth={1.5} />,
+          title: 'Take a Moment',
+          href: featureFlags.takeAMomentEnabled ? undefined : null,
+          tabBarIcon: ({ color }) => <Flower2 color={color} size={24} strokeWidth={1.5} />,
         }}
       />
     </Tabs>

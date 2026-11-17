@@ -5,4 +5,9 @@ export const featureFlags = {
   // Free-form parent updates (entry card → sheet → classify/ack/distress).
   // Buildable/testable on internal builds; stays OFF until the clinical gate clears.
   freeformUpdatesEnabled: process.env.EXPO_PUBLIC_FREEFORM_UPDATES_ENABLED === 'true',
+  // The Games tab (Sudoku from bundled puzzles; no Moosies until the backend serves games).
+  dailyGamesEnabled: process.env.EXPO_PUBLIC_DAILY_GAMES_ENABLED === 'true',
+  // The Take a Moment tab. Its breathing patterns and grounding script are pending clinician
+  // review, so it stays OFF outside internal builds until they are signed off.
+  takeAMomentEnabled: process.env.EXPO_PUBLIC_TAKE_A_MOMENT_ENABLED === 'true',
 } as const;

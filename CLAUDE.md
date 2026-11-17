@@ -35,10 +35,11 @@ If you find yourself reaching for something out of scope, stop and surface it as
 
 **Drift from the original list, recorded honestly.** The four screens above are still the
 core, but the app has grown past them with agreement: a multi-step onboarding flow
-(`app/(onboarding)/`, including a **non-functional paywall stub** — see §10), a five-tab
-shell where three tabs are `ComingSoon` placeholders, a streak row, and the activity /
-follow-up surfaces in §5.12. Treat the out-of-scope list as "do not add more of this
-without asking", not as a description of what the repo contains.
+(`app/(onboarding)/`, including a **non-functional paywall stub** — see §10), a tab
+shell (Home, Games, Rewards, Chat, Take a Moment; Chat is still a `ComingSoon` placeholder), a
+streak row, the activity / follow-up surfaces in §5.12, and Daily Games + Take a Moment
+(§5.13). Treat the out-of-scope list as "do not add more of this without asking", not as a
+description of what the repo contains.
 
 ---
 
@@ -550,6 +551,30 @@ Surfaces, and the slice each one takes:
 A lesson's award is `lessons.points`, but an activity pays **0** when `lessons.kind =
 'activity'` (§5.4).
 
+### 5.13 Daily Games and Take a Moment
+
+Two tabs, each behind its own flag in `src/config/featureFlags.ts` (hidden with `href: null`
+when off): **Games** (`EXPO_PUBLIC_DAILY_GAMES_ENABLED`) and **Take a Moment**
+(`EXPO_PUBLIC_TAKE_A_MOMENT_ENABLED`). The Village tab was removed to make room.
+
+- **The game logic is vendored** from the `moosii-games` repo into `src/vendor/moosii-games/`
+  (`core` + `react`) by its `scripts/sync-to.mjs`. **Never edit it here**: change it in
+  moosii-games, commit, and sync again. `VENDORED.md` there records the source commit;
+  `node ../moosii-games/scripts/sync-to.mjs src/vendor/moosii-games --check` reports drift.
+  `zod` is a direct dependency because the vendored validators use it.
+- **Sudoku only, from bundled puzzles, no Moosies yet.** `src/content/sudoku-puzzles.json` holds
+  puzzles for 2026-11-17 to 2027-02-14, made by moosii-games
+  (`npm run make:sudoku -- --from <date> --days <n> --json <this file>`). After the last date the
+  Games tab says new puzzles are on the way. Puzzles, completions and Moosies move to the backend
+  in a later slice; until then `useSudokuGame` is given no `onComplete` and nothing is sent.
+- **Take a Moment** reads `src/content/moment/*.json`, copied from moosii-games fixtures and
+  **pending clinician review**. No goals, scores, points, streaks or "done" states, ever; it must
+  stay visibly separate from Games.
+- These screens follow the games' accessibility rules, which are stricter than the app's: text
+  at least 18pt, tap targets at least 44pt, nothing shown by colour alone. Shared bits live in
+  `src/components/play/ui.tsx`.
+- Progress lives in memory: leaving a game starts it over.
+
 ### 5.10 RLS
 RLS is enabled on every table the client touches: `user_mlp`, `completed_items`, `user_mlp_not_completed`, `lessons`, `segments`, `quiz_questions`, `quiz_answers`, `quiz_user_progress`, `user_lesson_progress`, `questionnaire`, `questionnaire_questions`, `questionnaire_answers`, `questionnaire_user_answers`, `user_questionnaire_progress`, `questionnaire_response`, `questionnaire_responses_tracks`, `children`, `user_tracks`. **Current state: all authenticated users share the same broad policy** — explicit `.eq('user_id', userId)` filters in hooks are load-bearing until per-user policies are added (see section 10 backlog). **Never use the service role key in this app.**
 
@@ -775,8 +800,9 @@ itself is now in place (`moosii-production`, §3); these are the product gaps.
   **internal** TestFlight (no review); a near-certain rejection for external TestFlight or
   the App Store. RevenueCat is the TODO at the top of that file.
 
-- **Three `ComingSoon` tabs ship in the tab bar** — Village, Chat, Toolbox, plus "Rewards
-  are coming". Same split: fine internally, Guideline 2.1 risk under review.
+- **One `ComingSoon` tab ships in the tab bar** — Chat, plus "Rewards are coming". Same
+  split: fine internally, Guideline 2.1 risk under review. (Village was removed; Toolbox became
+  Take a Moment.)
 
 - **App Review demo account vs. OTP-only auth.** Email OTP is the only sign-in path, and a
   reviewer cannot receive the code. The fix is Supabase Auth's test-OTP feature — map one
