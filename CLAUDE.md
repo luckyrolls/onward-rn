@@ -580,6 +580,14 @@ when off): **Games** (`EXPO_PUBLIC_DAILY_GAMES_ENABLED`) and **Take a Moment**
   button. Length and pace are in the header's Options sheet; they last for the visit only (there
   is no local preferences store). When a timed session ends it shows "Done" and "Go again":
   no score, praise, event or points.
+- **Word of the Day (TRIAL)** is the second Games entry, under the same flag. Sample puzzles in
+  `src/content/word-puzzles.json` (copied from moosii-games `fixtures/word/`) are parsed with
+  `parseWordTolerant`, filtered to the app variant's domain (`extra.appVariant`), sorted by
+  `puzzle_id`, and picked by local date: day number since 1970-01-01 modulo the pool size, so
+  the moosii pool repeats every 7 days. The "open lesson" link is hidden in the trial.
+  Guesses are checked against the vendored word list (`sync-to.mjs --with-wordlist`,
+  `src/lib/wordList.ts`): one JSON string per length, required inside a function so it is only
+  parsed when a puzzle of that length opens. It adds about 544 KB to the iOS bundle.
 - Progress lives in memory: leaving a game starts it over.
 
 ### 5.10 RLS
