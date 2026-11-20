@@ -177,11 +177,32 @@ work, so treat a sustained need for it as a bug worth reporting upstream.
 
 ### Tooling
 - ESLint + Prettier, default Expo config plus `@typescript-eslint/strict`.
-- Supabase types live at `src/types/database.types.ts` — **already generated and committed** (from the May 2026 cluster dump, matches the shape `supabase gen types typescript` would produce). The Supabase client must be instantiated as `createClient<Database>(supabaseUrl, supabaseAnonKey, ...)` so all queries are typed against the real schema. Regenerate from the live DB with:
-  ```bash
-  npx supabase gen types typescript --project-id <project-ref> --schema public > src/types/database.types.ts
-  ```
-  Replace the file wholesale on regeneration; do not hand-edit.
+- Supabase types live at `src/types/database.types.ts` — generated and committed. The
+  Supabase client must be instantiated as `createClient<Database>(supabaseUrl,
+  supabaseAnonKey, ...)` so all queries are typed against the real schema.
+
+  **Regenerate with `npm run gen:types`. Never hand-edit the file, and never redirect a
+  CLI straight onto it.** `scripts/gen-types.mjs` mirrors `moosii-cms-backend`'s
+  `scripts/genTypes.ts` on purpose — both repos generate from the same database, so the
+  two files should differ only where the repos genuinely differ. It exists because the
+  obvious one-liner has four separate traps:
+
+  | trap | what the script does |
+  |---|---|
+  | `cmd > database.types.ts` truncates the target **before** the command runs, so a failed generation leaves nothing behind | generates into a temp dir; replaces the target only after the output passes a size floor and a must-contain check |
+  | the Supabase CLI no longer formats its own output — one enormous line per block | formats with `oxfmt`, **pinned exactly** (`0.78.0`, the same version the backend pins) because a formatter bump would silently reformat all 7k lines and bury the real schema change in the noise |
+  | the CLI and `oxfmt` emit LF; the committed file is CRLF (`core.autocrlf=true`, no `.gitattributes`) | writes CRLF |
+  | helper types have changed shape between CLI releases, so an unpinned `@latest` turns an unrelated release into a 4000-line diff | pins `supabase@3.1.0` |
+
+  It needs **`MOOSII_DB_URL`** in `.env.local` (gitignored) or in the environment — the
+  `--db-url` path, same as the backend. That string contains the database password, so it
+  is never echoed and never written anywhere; the `--project-id` path is not used because
+  it would need a `SUPABASE_ACCESS_TOKEN` this repo equally should not store.
+
+  **A regen is a schema snapshot, so time it deliberately.** Regenerating while a backend
+  migration is mid-flight commits a half-applied schema. Read the diff before committing
+  it, and keep a formatter change and a schema change in separate commits — otherwise the
+  schema delta is unreviewable inside thousands of lines of reformatting.
 
 ---
 

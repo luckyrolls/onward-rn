@@ -10,5 +10,8 @@
 
 expo-env.d.ts
 # @end expo-cli
-# Supabase CLI scratch (created by `supabase gen types`)
+# Supabase CLI scratch (created by `supabase gen types`). There is no supabase/ project
+# dir here, so the CLI run by `npm run gen:types` writes .temp/ at the repo root; the
+# nested path is kept in case one is ever added.
+.temp/
 supabase/.temp/

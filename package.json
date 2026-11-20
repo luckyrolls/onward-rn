@@ -6,7 +6,8 @@
   "scripts": {
     "start": "expo start",
     "ios": "expo run:ios",
-    "android": "expo run:android"
+    "android": "expo run:android",
+    "gen:types": "node scripts/gen-types.mjs"
   },
   "dependencies": {
     "@react-native-community/datetimepicker": "9.2.1",
@@ -41,6 +42,7 @@
     "babel-preset-expo": "~58.0.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
+    "oxfmt": "0.78.0",
     "prettier": "^3.0.0",
     "typescript": "~6.0.3"
   },
