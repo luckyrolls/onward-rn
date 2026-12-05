@@ -1,3 +1,33 @@
+# onward-rn — READ THIS FIRST
+
+**This repo is `onward-rn`, a fork of `moosii-rn`.** It is becoming the app for the
+**onward** domain: life after cancer treatment, for adults, many of them over 60. It is
+not the parenting app, and nothing below this section has been rewritten for it yet.
+
+**Fork, not variant** (decision: Mark, 2026-12-05) — so that no change made here can ever
+break the parenting app. The two repos share history, not a build.
+
+| remote | repo | rule |
+|---|---|---|
+| `origin` | `luckyrolls/onward-rn` | The only remote this repo pushes to. |
+| `upstream` | `luckyrolls/moosii-rn` | **Fetch only. Never push to it.** Its push URL is deliberately set to `DISABLED`; do not repair that. Fixes come *from* upstream, never go to it. |
+
+What this app talks to:
+
+- **Backend:** `https://moosii-cms-backend-1.onrender.com` — `GET /version` returns
+  `domain: "onward"`. This is a separate deployment from the Moosii backend named in §3.
+- **Supabase project ref:** `kgidcpuvsktqwwrzyvne` — not the `szhihepbqzbbmxybluql` project
+  in §3, which is Moosii's.
+
+**Everything below this section is inherited from `moosii-rn` and is being revised.**
+Until a section is rewritten, read it as a description of the parenting app this was
+forked from: the engineering directives (§4, §7) still apply as written, but the product
+mission, the repo name, the Supabase project, the backend URL, the app variants, the EAS
+project and channels, and anything about children, parents or Moosies describe Moosii,
+not onward. Where this section and a section below disagree, this section wins.
+
+---
+
 # Moosii — React Native / Expo v1 Beta
 
 > Project context for Claude Code. Read this file fully before generating, refactoring, or reviewing any code in this repo. The directives in this file override any default conventions you would otherwise apply.
