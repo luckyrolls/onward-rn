@@ -43,7 +43,11 @@ export function useUserProfile() {
         birthDate: data.birth_date ?? null,
         parentingStatus: data.parenting_status ?? null,
         financials: data.financials ?? null,
-        onboardingComplete: data.onboarding_complete ?? true,
+        // No `?? true` fallback: the column is NOT NULL, so there is no null to absorb.
+        // The old fallback failed open on purpose — a null read as `false` bounces an
+        // onboarded user back into onboarding (app/_layout.tsx:74) — which is exactly why
+        // this line is only safe while the column stays NOT NULL.
+        onboardingComplete: data.onboarding_complete,
         moosies: data.moosies ?? 0,
       };
     },

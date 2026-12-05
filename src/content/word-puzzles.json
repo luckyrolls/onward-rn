@@ -1,0 +1,98 @@
+[
+  {
+    "schema_version": 2,
+    "game": "word",
+    "puzzle_id": "fixture-word-cancer-01",
+    "domain": "moosii",
+    "title": "Your energy (FIXTURE — NOT REVIEWED CONTENT)",
+    "answer": "PACING",
+    "hint": "Not pushing — spreading your energy out",
+    "takeaway": "Pacing means planning your day around your energy.",
+    "source_lesson_id": "fixture-lesson-pacing",
+    "needs_specialist_review": false
+  },
+  {
+    "schema_version": 2,
+    "game": "word",
+    "puzzle_id": "fixture-word-financial-01",
+    "domain": "financial",
+    "title": "Planning your money (FIXTURE — NOT REVIEWED CONTENT)",
+    "answer": "BUDGET",
+    "hint": "A plan for where your money goes",
+    "takeaway": "A budget is a plan, not a judgment.",
+    "source_lesson_id": "fixture-lesson-budget",
+    "needs_specialist_review": false
+  },
+  {
+    "schema_version": 2,
+    "game": "word",
+    "puzzle_id": "fixture-word-moosii-babble",
+    "domain": "moosii",
+    "title": "Baby talk (FIXTURE — NOT REVIEWED CONTENT)",
+    "answer": "BABBLE",
+    "hint": "Early baby talk",
+    "takeaway": "Babbling back and forth is a little conversation.",
+    "source_lesson_id": "fixture-lesson-babble",
+    "needs_specialist_review": false
+  },
+  {
+    "schema_version": 2,
+    "game": "word",
+    "puzzle_id": "fixture-word-moosii-cuddle",
+    "domain": "moosii",
+    "title": "Cuddles (FIXTURE — NOT REVIEWED CONTENT)",
+    "answer": "CUDDLE",
+    "hint": "A close, warm hold",
+    "takeaway": "A cuddle is a simple way to share a calm moment.",
+    "source_lesson_id": "fixture-lesson-cuddle",
+    "needs_specialist_review": false
+  },
+  {
+    "schema_version": 2,
+    "game": "word",
+    "puzzle_id": "fixture-word-moosii-giggle",
+    "domain": "moosii",
+    "title": "Laughing together (FIXTURE — NOT REVIEWED CONTENT)",
+    "answer": "GIGGLE",
+    "hint": "A small, happy laugh",
+    "takeaway": "Shared giggles are part of getting to know each other.",
+    "source_lesson_id": "fixture-lesson-giggle",
+    "needs_specialist_review": false
+  },
+  {
+    "schema_version": 2,
+    "game": "word",
+    "puzzle_id": "fixture-word-moosii-lullaby",
+    "domain": "moosii",
+    "title": "Bedtime songs (FIXTURE — NOT REVIEWED CONTENT)",
+    "answer": "LULLABY",
+    "hint": "A soft song at bedtime",
+    "takeaway": "A lullaby can be any quiet song you like to sing.",
+    "source_lesson_id": "fixture-lesson-lullaby",
+    "needs_specialist_review": false
+  },
+  {
+    "schema_version": 2,
+    "game": "word",
+    "puzzle_id": "fixture-word-moosii-routine",
+    "domain": "moosii",
+    "title": "Daily routines (FIXTURE — NOT REVIEWED CONTENT)",
+    "answer": "ROUTINE",
+    "hint": "The same steps, most days",
+    "takeaway": "A simple routine helps the day feel familiar.",
+    "source_lesson_id": "fixture-lesson-routine",
+    "needs_specialist_review": false
+  },
+  {
+    "schema_version": 2,
+    "game": "word",
+    "puzzle_id": "fixture-word-moosii-01",
+    "domain": "moosii",
+    "title": "Calming your baby (FIXTURE — NOT REVIEWED CONTENT)",
+    "answer": "SOOTHE",
+    "hint": "What you do for a crying baby",
+    "takeaway": "Soothing can be as simple as a calm voice and a gentle hold.",
+    "source_lesson_id": "fixture-lesson-soothing",
+    "needs_specialist_review": false
+  }
+]

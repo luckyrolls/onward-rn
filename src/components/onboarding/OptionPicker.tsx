@@ -17,6 +17,9 @@ export default function OptionPicker({ options, selected, onSelect }: Props) {
             key={opt}
             style={[styles.option, isSelected && styles.optionSelected]}
             onPress={() => onSelect(opt)}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: isSelected }}
+            accessibilityLabel={opt}
           >
             <Text style={[styles.optionText, isSelected && styles.optionTextSelected]}>
               {opt}

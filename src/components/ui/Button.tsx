@@ -10,9 +10,13 @@ interface Props {
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
+  /** What a screen reader says, when the visible label isn't enough on its own. */
+  accessibilityLabel?: string;
+  /** Less side padding, for rows of several buttons. */
+  compact?: boolean;
 }
 
-export default function Button({ label, variant = 'primary', onPress, disabled, loading }: Props) {
+export default function Button({ label, variant = 'primary', onPress, disabled, loading, accessibilityLabel, compact }: Props) {
   const isDisabled = disabled === true || loading === true;
   const variantStyle = VARIANT_STYLES[variant];
 
@@ -20,12 +24,16 @@ export default function Button({ label, variant = 'primary', onPress, disabled, 
     <Pressable
       style={({ pressed }) => [
         styles.base,
+        compact && styles.compact,
         variantStyle.base,
         isDisabled && styles.disabled,
         pressed && !isDisabled && variantStyle.pressed,
       ]}
       onPress={onPress}
       disabled={isDisabled}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled: isDisabled, busy: loading === true }}
     >
       {loading ? (
         <ActivityIndicator
@@ -47,6 +55,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 48,
+  },
+  compact: {
+    paddingHorizontal: spacing.lg,
   },
   primary: {
     backgroundColor: colors.ctaBackground,

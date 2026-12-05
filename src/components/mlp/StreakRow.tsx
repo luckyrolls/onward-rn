@@ -30,7 +30,9 @@ export default function StreakRow() {
   return (
     <View style={styles.container}>
       <View style={styles.card}>
-      {streak !== null && streak !== undefined && streak.count > 0 ? (
+      {/* `streak` is only ever undefined now (query disabled or still loading); a user
+          with no recent completions resolves to a real zero, not null. */}
+      {streak && streak.count > 0 ? (
         <View style={styles.countRow}>
           <Text style={styles.flame}>🔥</Text>
           <Text style={styles.countNumber}>{streak.count}</Text>

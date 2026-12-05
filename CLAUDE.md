@@ -74,10 +74,11 @@ If you find yourself reaching for something out of scope, stop and surface it as
 
 **Drift from the original list, recorded honestly.** The four screens above are still the
 core, but the app has grown past them with agreement: a multi-step onboarding flow
-(`app/(onboarding)/`, including a **non-functional paywall stub** — see §10), a five-tab
-shell where three tabs are `ComingSoon` placeholders, a streak row, and the activity /
-follow-up surfaces in §5.12. Treat the out-of-scope list as "do not add more of this
-without asking", not as a description of what the repo contains.
+(`app/(onboarding)/`, including a **non-functional paywall stub** — see §10), a tab
+shell (Home, Games, Rewards, Chat, Take a Moment; Chat is still a `ComingSoon` placeholder), a
+streak row, the activity / follow-up surfaces in §5.12, and Daily Games + Take a Moment
+(§5.13). Treat the out-of-scope list as "do not add more of this without asking", not as a
+description of what the repo contains.
 
 ---
 
@@ -215,11 +216,32 @@ work, so treat a sustained need for it as a bug worth reporting upstream.
 
 ### Tooling
 - ESLint + Prettier, default Expo config plus `@typescript-eslint/strict`.
-- Supabase types live at `src/types/database.types.ts` — **already generated and committed** (from the May 2026 cluster dump, matches the shape `supabase gen types typescript` would produce). The Supabase client must be instantiated as `createClient<Database>(supabaseUrl, supabaseAnonKey, ...)` so all queries are typed against the real schema. Regenerate from the live DB with:
-  ```bash
-  npx supabase gen types typescript --project-id <project-ref> --schema public > src/types/database.types.ts
-  ```
-  Replace the file wholesale on regeneration; do not hand-edit.
+- Supabase types live at `src/types/database.types.ts` — generated and committed. The
+  Supabase client must be instantiated as `createClient<Database>(supabaseUrl,
+  supabaseAnonKey, ...)` so all queries are typed against the real schema.
+
+  **Regenerate with `npm run gen:types`. Never hand-edit the file, and never redirect a
+  CLI straight onto it.** `scripts/gen-types.mjs` mirrors `moosii-cms-backend`'s
+  `scripts/genTypes.ts` on purpose — both repos generate from the same database, so the
+  two files should differ only where the repos genuinely differ. It exists because the
+  obvious one-liner has four separate traps:
+
+  | trap | what the script does |
+  |---|---|
+  | `cmd > database.types.ts` truncates the target **before** the command runs, so a failed generation leaves nothing behind | generates into a temp dir; replaces the target only after the output passes a size floor and a must-contain check |
+  | the Supabase CLI no longer formats its own output — one enormous line per block | formats with `oxfmt`, **pinned exactly** (`0.78.0`, the same version the backend pins) because a formatter bump would silently reformat all 7k lines and bury the real schema change in the noise |
+  | the CLI and `oxfmt` emit LF; the committed file is CRLF (`core.autocrlf=true`, no `.gitattributes`) | writes CRLF |
+  | helper types have changed shape between CLI releases, so an unpinned `@latest` turns an unrelated release into a 4000-line diff | pins `supabase@3.1.0` |
+
+  It needs **`MOOSII_DB_URL`** in `.env.local` (gitignored) or in the environment — the
+  `--db-url` path, same as the backend. That string contains the database password, so it
+  is never echoed and never written anywhere; the `--project-id` path is not used because
+  it would need a `SUPABASE_ACCESS_TOKEN` this repo equally should not store.
+
+  **A regen is a schema snapshot, so time it deliberately.** Regenerating while a backend
+  migration is mid-flight commits a half-applied schema. Read the diff before committing
+  it, and keep a formatter change and a schema change in separate commits — otherwise the
+  schema delta is unreviewable inside thousands of lines of reformatting.
 
 ---
 
@@ -589,6 +611,45 @@ Surfaces, and the slice each one takes:
 A lesson's award is `lessons.points`, but an activity pays **0** when `lessons.kind =
 'activity'` (§5.4).
 
+### 5.13 Daily Games and Take a Moment
+
+Two tabs, each behind its own flag in `src/config/featureFlags.ts` (hidden with `href: null`
+when off): **Games** (`EXPO_PUBLIC_DAILY_GAMES_ENABLED`) and **Take a Moment**
+(`EXPO_PUBLIC_TAKE_A_MOMENT_ENABLED`). The Village tab was removed to make room.
+
+- **The game logic is vendored** from the `moosii-games` repo into `src/vendor/moosii-games/`
+  (`core` + `react`) by its `scripts/sync-to.mjs`. **Never edit it here**: change it in
+  moosii-games, commit, and sync again. `VENDORED.md` there records the source commit;
+  `node ../moosii-games/scripts/sync-to.mjs src/vendor/moosii-games --check` reports drift.
+  `zod` is a direct dependency because the vendored validators use it.
+- **Sudoku only, from bundled puzzles, no Moosies yet.** `src/content/sudoku-puzzles.json` holds
+  puzzles for 2026-11-17 to 2027-02-14, made by moosii-games
+  (`npm run make:sudoku -- --from <date> --days <n> --json <this file>`). After the last date the
+  Games tab says new puzzles are on the way. Puzzles, completions and Moosies move to the backend
+  in a later slice; until then `useSudokuGame` is given no `onComplete` and nothing is sent.
+- **Take a Moment** reads `src/content/moment/*.json`, copied from moosii-games fixtures and
+  **pending clinician review**. No goals, scores, points, streaks or "done" states, ever; it must
+  stay visibly separate from Games.
+- These screens use the app's tokens, `Button` and `OptionPicker`, and its header-bar and
+  bottom-sheet patterns. `src/components/play/ui.tsx` holds only what the app has no shared
+  component for: `PlayHeader` / `PlayTabHeader` (the dark header bar with an always-visible
+  Back), `PlayCard`, `ToggleChip`, `LiveMessage`, and `playColors` (board colours blended from the
+  palette). They follow the games' accessibility rules, which are stricter than the app's: text
+  at least 18pt, tap targets at least 44pt, nothing shown by colour alone.
+- **Breathing Garden** opens at 1 minute, usual pace, standard (first) pattern, with one Start
+  button. Length and pace are in the header's Options sheet; they last for the visit only (there
+  is no local preferences store). When a timed session ends it shows "Done" and "Go again":
+  no score, praise, event or points.
+- **Word of the Day (TRIAL)** is the second Games entry, under the same flag. Sample puzzles in
+  `src/content/word-puzzles.json` (copied from moosii-games `fixtures/word/`) are parsed with
+  `parseWordTolerant`, filtered to the app variant's domain (`extra.appVariant`), sorted by
+  `puzzle_id`, and picked by local date: day number since 1970-01-01 modulo the pool size, so
+  the moosii pool repeats every 7 days. The "open lesson" link is hidden in the trial.
+  Guesses are checked against the vendored word list (`sync-to.mjs --with-wordlist`,
+  `src/lib/wordList.ts`): one JSON string per length, required inside a function so it is only
+  parsed when a puzzle of that length opens. It adds about 544 KB to the iOS bundle.
+- Progress lives in memory: leaving a game starts it over.
+
 ### 5.10 RLS
 RLS is enabled on every table the client touches: `user_mlp`, `completed_items`, `user_mlp_not_completed`, `lessons`, `segments`, `quiz_questions`, `quiz_answers`, `quiz_user_progress`, `user_lesson_progress`, `questionnaire`, `questionnaire_questions`, `questionnaire_answers`, `questionnaire_user_answers`, `user_questionnaire_progress`, `questionnaire_response`, `questionnaire_responses_tracks`, `children`, `user_tracks`. **Current state: all authenticated users share the same broad policy** — explicit `.eq('user_id', userId)` filters in hooks are load-bearing until per-user policies are added (see section 10 backlog). **Never use the service role key in this app.**
 
@@ -814,8 +875,9 @@ itself is now in place (`moosii-production`, §3); these are the product gaps.
   **internal** TestFlight (no review); a near-certain rejection for external TestFlight or
   the App Store. RevenueCat is the TODO at the top of that file.
 
-- **Three `ComingSoon` tabs ship in the tab bar** — Village, Chat, Toolbox, plus "Rewards
-  are coming". Same split: fine internally, Guideline 2.1 risk under review.
+- **One `ComingSoon` tab ships in the tab bar** — Chat, plus "Rewards are coming". Same
+  split: fine internally, Guideline 2.1 risk under review. (Village was removed; Toolbox became
+  Take a Moment.)
 
 - **App Review demo account vs. OTP-only auth.** Email OTP is the only sign-in path, and a
   reviewer cannot receive the code. The fix is Supabase Auth's test-OTP feature — map one
