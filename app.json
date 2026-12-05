@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Moosii",
-    "slug": "moosii-rn",
+    "slug": "onward-rn",
     "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "moosii",
@@ -11,14 +11,12 @@
       "android"
     ],
     "ios": {
-      "bundleIdentifier": "com.moosii.app",
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "com.moosii.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#000000"
@@ -42,17 +40,8 @@
       "typedRoutes": true
     },
     "extra": {
-      "router": {},
-      "eas": {
-        "projectId": "c55619fb-c470-4ae5-9ea5-a4f6156d43bd"
-      }
+      "router": {}
     },
-    "owner": "luckyrolls",
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
-    "updates": {
-      "url": "https://u.expo.dev/c55619fb-c470-4ae5-9ea5-a4f6156d43bd"
-    }
+    "owner": "luckyrolls"
   }
 }

@@ -12,6 +12,15 @@ break the parenting app. The two repos share history, not a build.
 | `origin` | `luckyrolls/onward-rn` | The only remote this repo pushes to. |
 | `upstream` | `luckyrolls/moosii-rn` | **Fetch only. Never push to it.** Its push URL is deliberately set to `DISABLED`; do not repair that. Fixes come *from* upstream, never go to it. |
 
+**Never run `eas build`, `eas update` or `eas submit` until an onward EAS project id is
+set, and never re-add Moosii's.** The Moosii project id, update URL, `runtimeVersion`,
+bundle ids and every `moosii-*` / `financial-*` build profile and channel were removed
+from `app.json`, `app.config.ts` and `eas.json` on purpose (2026-12-05), so that nothing
+run here can build for, or publish an update to, the Moosii app. `eas.json` keeps one
+`development` profile with no channel. Creating the new project (`eas init`) is Mark's to
+do. If a merge or cherry-pick from `upstream` brings any of those values back, take them
+out again before committing.
+
 What this app talks to:
 
 - **Backend:** `https://moosii-cms-backend-1.onrender.com` — `GET /version` returns

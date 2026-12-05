@@ -1,15 +1,20 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
- * Per-variant app config. `app.json` stays as the static base (so `eas init` can
- * write `extra.eas.projectId` into it and tooling that only reads static config
- * still works); this file layers the variant-specific identity on top.
+ * Per-variant app config. `app.json` stays as the static base; this file layers the
+ * variant's display name and scheme on top.
  *
- * APP_VARIANT selects the build identity. It is set per EAS build profile in
- * `eas.json`; locally it defaults to 'moosii' so `expo start` behaves exactly as
- * before. The Supabase / backend endpoints are NOT switched here — they are plain
- * EXPO_PUBLIC_* env vars read by src/lib/supabase.ts and src/lib/orchestration.ts,
- * supplied by the same EAS profile (or .env.local in local dev).
+ * NO BUILD IDENTITY IS SET, ON PURPOSE. This repo is a fork of moosii-rn and used to
+ * carry Moosii's EAS project id, update URL and bundle ids, which meant an `eas build`
+ * or `eas update` run here would have landed on the Moosii app. They were removed, so
+ * there is no `extra.eas.projectId`, no `updates.url`, no `runtimeVersion`, no
+ * `ios.bundleIdentifier` and no `android.package` — here or in app.json. Those get set
+ * once, when a NEW onward EAS project exists. Never restore Moosii's values. See the
+ * header of CLAUDE.md.
+ *
+ * APP_VARIANT is inherited from moosii-rn and defaults to 'moosii'. The Supabase /
+ * backend endpoints are NOT switched here — they are plain EXPO_PUBLIC_* env vars read
+ * by src/lib/supabase.ts and src/lib/orchestration.ts (.env.local in local dev).
  */
 const VARIANTS = ['moosii', 'financial'] as const;
 type Variant = (typeof VARIANTS)[number];
@@ -20,15 +25,11 @@ if (!(VARIANTS as readonly string[]).includes(raw)) {
 }
 const variant = raw as Variant;
 
-// Identity per variant. Everything else (icons, splash, plugins, orientation, ...)
-// comes from app.json unchanged. When something must differ per build — an
-// entitlement, an infoPlist key, a plugin — it belongs in this table, keyed off the
-// variant, so the bundle identifier and its build-time config always move together.
-const IDENTITY: Record<Variant, Pick<ExpoConfig, 'name' | 'scheme'> & { appId: string }> = {
-  moosii: { name: 'Moosii', scheme: 'moosii', appId: 'com.moosii.app' },
-  // Financial-partner variant. Installs side by side with Moosii (distinct app id +
-  // scheme). Points at a separate Supabase project + backend via its EAS profile.
-  financial: { name: 'Moosii Financial', scheme: 'moosii-financial', appId: 'com.moosii.app.financial' },
+// Display name and scheme per variant. Everything else (icons, splash, plugins,
+// orientation, ...) comes from app.json unchanged.
+const IDENTITY: Record<Variant, Pick<ExpoConfig, 'name' | 'scheme'>> = {
+  moosii: { name: 'Moosii', scheme: 'moosii' },
+  financial: { name: 'Moosii Financial', scheme: 'moosii-financial' },
 };
 
 export default ({ config }: ConfigContext): ExpoConfig => {
@@ -36,10 +37,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   return {
     ...config,
     name: id.name,
-    slug: config.slug ?? 'moosii-rn', // one EAS project for both variants
+    slug: config.slug ?? 'onward-rn',
     scheme: id.scheme,
-    ios: { ...config.ios, bundleIdentifier: id.appId },
-    android: { ...config.android, package: id.appId },
     extra: { ...config.extra, appVariant: variant },
   };
 };
