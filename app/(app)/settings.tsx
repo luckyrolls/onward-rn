@@ -41,13 +41,6 @@ export default function Settings() {
             </View>
             <ChevronRight size={18} color={colors.textDisabled} />
           </Pressable>
-          <Pressable style={styles.menuRow} onPress={() => router.push('/(app)/children' as any)}>
-            <View style={styles.menuRowContent}>
-              <Text style={styles.menuRowTitle}>Children</Text>
-              <Text style={styles.menuRowSub}>Add or update your children's info</Text>
-            </View>
-            <ChevronRight size={18} color={colors.textDisabled} />
-          </Pressable>
         </View>
 
         <View style={styles.section}>

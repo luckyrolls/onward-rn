@@ -9,7 +9,6 @@ export interface UserProfile {
   email: string | null;
   gender: string | null;
   birthDate: string | null;
-  parentingStatus: string | null;
   financials: string | null;
   onboardingComplete: boolean;
   moosies: number;
@@ -27,7 +26,7 @@ export function useUserProfile() {
 
       const { data, error } = await (supabase
         .from('user')
-        .select('id, display_name, name, email, gender, birth_date, parenting_status, financials, onboarding_complete, moosies')
+        .select('id, display_name, name, email, gender, birth_date, financials, onboarding_complete, moosies')
         .eq('id', userId)
         .single() as any);
 
@@ -41,7 +40,6 @@ export function useUserProfile() {
         email: data.email ?? null,
         gender: data.gender ?? null,
         birthDate: data.birth_date ?? null,
-        parentingStatus: data.parenting_status ?? null,
         financials: data.financials ?? null,
         // No `?? true` fallback: the column is NOT NULL, so there is no null to absorb.
         // The old fallback failed open on purpose — a null read as `false` bounces an

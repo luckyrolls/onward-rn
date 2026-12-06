@@ -1,4 +1,4 @@
-import { View, Text, Pressable, StyleSheet, Image } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, typography, spacing, radius } from '@/theme';
@@ -10,16 +10,14 @@ export default function WelcomeScreen() {
     <SafeAreaView style={styles.safe}>
       <View style={styles.container}>
         <View style={styles.hero}>
-          <Image
-            source={require('../../assets/wordmark.png')}
-            style={styles.wordmark}
-            resizeMode="contain"
-          />
+          {/* Text, not an image: there is no Onward artwork yet, and text scales with the
+              reader's font size. */}
+          <Text style={styles.wordmark} accessibilityRole="header">Onward</Text>
           <Text style={styles.tagline}>
-            Your guide to the first{'\n'}three years.
+            Life after treatment,{'\n'}one step at a time.
           </Text>
           <Text style={styles.subtitle}>
-            Research-backed lessons and safety guidance,{'\n'}delivered one step at a time.
+            Short lessons and small things to try,{'\n'}at your own pace.
           </Text>
         </View>
 
@@ -53,8 +51,11 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   wordmark: {
-    height: 120,
-    width: '100%',
+    fontSize: 44,
+    lineHeight: 52,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+    color: colors.textOnDark,
     marginBottom: spacing.xl,
   },
   tagline: {
@@ -69,15 +70,17 @@ const styles = StyleSheet.create({
   actions: {
     gap: spacing.lg,
   },
+  // Inverted: this screen's background is the primary colour, so a primary button would
+  // disappear into it.
   primaryButton: {
-    backgroundColor: colors.ctaBackground,
+    backgroundColor: colors.surface,
     borderRadius: radius.md,
     paddingVertical: spacing.lg,
     alignItems: 'center',
   },
   primaryButtonText: {
     ...typography.button,
-    color: colors.ctaText,
+    color: colors.textPrimary,
   },
   signInLink: {
     ...typography.body,

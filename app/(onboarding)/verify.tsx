@@ -223,8 +223,8 @@ export default function VerifyScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <View style={styles.content}>
-        <Text style={styles.eyebrow}>Step 1 of 2</Text>
-        <Text style={styles.heading}>Create your account</Text>
+        <Text style={styles.eyebrow}>Step 1 of 3</Text>
+        <Text style={styles.heading}>Enter your email</Text>
         <Text style={styles.body}>
           Enter your email and we'll send you a sign-in code. No password needed.
         </Text>

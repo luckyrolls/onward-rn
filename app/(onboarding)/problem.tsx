@@ -5,19 +5,19 @@ import { colors, typography, spacing, radius } from '@/theme';
 
 const PROBLEMS = [
   {
-    icon: '😰',
-    heading: 'Information overload',
-    body: 'Parenting advice is everywhere — and most of it contradicts itself.',
+    icon: '📚',
+    heading: 'A lot to take in',
+    body: 'There is plenty of advice out there, and it does not always agree.',
   },
   {
-    icon: '🔍',
-    heading: 'Hard to know what matters',
-    body: "Ages 0–3 are the most critical years for your child's development. What should you actually focus on?",
+    icon: '🧭',
+    heading: 'Hard to know where to start',
+    body: 'When there is so much you could do, it helps to have one next step.',
   },
   {
-    icon: '⏱️',
-    heading: 'No time to research',
-    body: 'Between feeding, sleeping, and keeping everyone alive, who has hours to read studies?',
+    icon: '🌿',
+    heading: 'Your energy matters',
+    body: 'Finding something useful should not take hours of reading.',
   },
 ];
 
@@ -27,9 +27,9 @@ export default function ProblemScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <Text style={styles.eyebrow}>The problem</Text>
+        <Text style={styles.eyebrow}>After treatment</Text>
         <Text style={styles.heading}>
-          Parenting the first three years is hard enough.
+          Life after treatment brings its own questions.
         </Text>
 
         <View style={styles.cards}>
@@ -45,7 +45,7 @@ export default function ProblemScreen() {
         </View>
 
         <Pressable style={styles.button} onPress={() => router.push('/(onboarding)/solution')}>
-          <Text style={styles.buttonText}>There's a better way →</Text>
+          <Text style={styles.buttonText}>See how Onward helps</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>

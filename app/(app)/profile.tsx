@@ -9,10 +9,15 @@ import { useRouter } from 'expo-router';
 import { useUserProfile } from '@/hooks/useUserProfile';
 import { useSaveUserProfile } from '@/hooks/useSaveUserProfile';
 import OptionPicker from '@/components/onboarding/OptionPicker';
-import { FINANCIAL_STATUS_OPTIONS, PARENTING_STATUS_OPTIONS } from '@/constants/onboarding';
+import { FINANCIAL_STATUS_OPTIONS } from '@/constants/onboarding';
 import { colors, typography, spacing, radius } from '@/theme';
 
 const GENDER_OPTIONS = ['Male', 'Female', 'Non-binary', 'Prefer not to say'] as const;
+
+// Many people using Onward are over 60, and some are well over 80. The picker goes back
+// to 1920 and opens at 1960 so nobody has to spin through decades to reach their year.
+const EARLIEST_BIRTH_DATE = new Date(1920, 0, 1);
+const DEFAULT_PICKER_DATE = new Date(1960, 0, 1);
 
 function formatDate(date: Date): string {
   return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
@@ -41,7 +46,6 @@ export default function ProfileScreen() {
   const [gender, setGender] = useState<string | null>(null);
   const [birthDate, setBirthDate] = useState<Date | null>(null);
   const [financials, setFinancials] = useState<string | null>(null);
-  const [parentingStatus, setParentingStatus] = useState<string | null>(null);
   const [showPicker, setShowPicker] = useState(false);
   const [initialized, setInitialized] = useState(false);
 
@@ -52,7 +56,6 @@ export default function ProfileScreen() {
       setGender(profile.gender ?? null);
       setBirthDate(parseIsoDate(profile.birthDate));
       setFinancials(profile.financials ?? null);
-      setParentingStatus(profile.parentingStatus ?? null);
       setInitialized(true);
     }
   }, [profile, initialized]);
@@ -70,7 +73,6 @@ export default function ProfileScreen() {
         ...(gender && { gender }),
         ...(birthDate && { birthDate: toIsoDate(birthDate) }),
         ...(financials && { financials }),
-        ...(parentingStatus && { parentingStatus }),
       },
       { onSuccess: () => router.back() }
     );
@@ -115,13 +117,13 @@ export default function ProfileScreen() {
             style={styles.input}
             value={displayName}
             onChangeText={setDisplayName}
-            placeholder="How you'll appear to others"
+            placeholder="What should we call you?"
             placeholderTextColor={colors.textDisabled}
             autoCapitalize="words"
             autoCorrect={false}
             returnKeyType="next"
           />
-          <Text style={styles.hint}>This is the name other members will see.</Text>
+          <Text style={styles.hint}>This is how the app will address you.</Text>
         </View>
 
         {/* Name */}
@@ -157,11 +159,11 @@ export default function ProfileScreen() {
                 <Text style={styles.doneText}>Done</Text>
               </Pressable>
               <DateTimePicker
-                value={birthDate ?? new Date(1990, 0, 1)}
+                value={birthDate ?? DEFAULT_PICKER_DATE}
                 mode="date"
                 display="spinner"
                 maximumDate={new Date()}
-                minimumDate={new Date(1940, 0, 1)}
+                minimumDate={EARLIEST_BIRTH_DATE}
                 onChange={handleDateChange}
               />
             </View>
@@ -169,11 +171,11 @@ export default function ProfileScreen() {
 
           {showPicker && Platform.OS === 'android' && (
             <DateTimePicker
-              value={birthDate ?? new Date(1990, 0, 1)}
+              value={birthDate ?? DEFAULT_PICKER_DATE}
               mode="date"
               display="default"
               maximumDate={new Date()}
-              minimumDate={new Date(1940, 0, 1)}
+              minimumDate={EARLIEST_BIRTH_DATE}
               onChange={handleDateChange}
             />
           )}
@@ -207,16 +209,6 @@ export default function ProfileScreen() {
             options={FINANCIAL_STATUS_OPTIONS}
             selected={financials}
             onSelect={v => setFinancials(v === financials ? null : v)}
-          />
-        </View>
-
-        {/* Parenting status */}
-        <View style={styles.field}>
-          <Text style={styles.label}>Parenting situation <Text style={styles.optional}>(optional)</Text></Text>
-          <OptionPicker
-            options={PARENTING_STATUS_OPTIONS}
-            selected={parentingStatus}
-            onSelect={v => setParentingStatus(v === parentingStatus ? null : v)}
           />
         </View>
 
@@ -268,7 +260,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
     fontWeight: '400',
   },
-  hint: { ...typography.caption, color: colors.textDisabled },
+  hint: { ...typography.caption, color: colors.textSecondary },
   input: {
     borderWidth: 1,
     borderColor: colors.border,

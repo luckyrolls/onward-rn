@@ -7,7 +7,6 @@ interface SaveProfileInput {
   displayName?: string;
   lastName?: string;
   gender?: string;
-  parentingStatus?: string;
   financials?: string;
   birthDate?: string; // ISO date YYYY-MM-DD
 }
@@ -26,7 +25,6 @@ export function useSaveUserProfile() {
           ...(input.displayName !== undefined && { display_name: input.displayName }),
           ...(input.lastName !== undefined && { name: input.lastName }),
           ...(input.gender !== undefined && { gender: input.gender }),
-          ...(input.parentingStatus !== undefined && { parenting_status: input.parentingStatus }),
           ...(input.financials !== undefined && { financials: input.financials }),
           ...(input.birthDate !== undefined && { birth_date: input.birthDate }),
         })

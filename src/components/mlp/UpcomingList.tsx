@@ -38,7 +38,7 @@ export default function UpcomingList() {
       ListEmptyComponent={
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyText}>
-            You're all caught up!{'\n'}New lessons coming soon.
+            Nothing on your path right now.{'\n'}New lessons will appear here.
           </Text>
         </View>
       }

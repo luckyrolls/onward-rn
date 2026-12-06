@@ -108,7 +108,7 @@ export default function ActivityChoiceSheet({
           {awarded !== null ? (
             <>
               <Text style={styles.doneHeading}>Done</Text>
-              {awarded > 0 && <Text style={styles.awarded}>+{awarded} Moosies</Text>}
+              {awarded > 0 && <Text style={styles.awarded}>+{awarded} {awarded === 1 ? 'point' : 'points'}</Text>}
               <Pressable
                 style={({ pressed }) => [styles.primary, pressed && styles.primaryPressed]}
                 onPress={close}

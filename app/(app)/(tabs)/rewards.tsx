@@ -17,7 +17,7 @@ export default function Rewards() {
         />
 
         <View style={styles.countCard}>
-          <Text style={styles.countLabel}>Your Moosies</Text>
+          <Text style={styles.countLabel}>Your points</Text>
           <Text style={styles.count}>{moosies.toLocaleString()}</Text>
           <Text style={styles.countSub}>
             {moosies === 1 ? 'point earned' : 'points earned'}
@@ -25,11 +25,11 @@ export default function Rewards() {
         </View>
 
         <View style={styles.messageBlock}>
-          <Text style={styles.heading}>Rewards are coming</Text>
+          <Text style={styles.heading}>Points add up</Text>
           <Text style={styles.body}>
-            Every lesson you complete and quiz you pass earns you Moosies. Soon you'll be able to redeem them for exclusive perks, content, and more.
+            Every lesson you complete and quiz you pass earns points.
           </Text>
-          <Text style={styles.body}>Keep learning — your Moosies are accumulating.</Text>
+          <Text style={styles.body}>Your points stay with you. There is no deadline.</Text>
         </View>
       </View>
     </SafeAreaView>
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   count: {
     fontSize: 64,
     fontWeight: '700',
-    color: colors.ctaBackground,
+    color: colors.textOnDark,
     lineHeight: 72,
   },
   countSub: {

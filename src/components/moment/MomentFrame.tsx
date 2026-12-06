@@ -33,9 +33,9 @@ export const momentColors = {
   petalInner: palette.coralOrange,
   petalCentre: palette.buddhaGold,
   petalEdge: palette.moosiiPurple,
-  water: '#DCCCDD', // lavender softened toward white
+  water: '#D5DDE4', // primary softened toward white
   ring: 'rgba(255,255,255,0.95)',
-  ringShade: 'rgba(69,28,70,0.45)', // moosiiPurple
+  ringShade: 'rgba(94,114,136,0.45)', // primary
   leaf: palette.lightBuddha,
   leafEdge: palette.darkBuddha,
   pondEdge: palette.lavender,

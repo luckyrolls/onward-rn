@@ -28,6 +28,31 @@ What this app talks to:
 - **Supabase project ref:** `kgidcpuvsktqwwrzyvne` — not the `szhihepbqzbbmxybluql` project
   in §3, which is Moosii's.
 
+**Provisional product decisions** (Mark, 2026-12-06 — all expected to change, so keep each
+in one place):
+
+- **Identity:** display name "Onward", scheme `onward` (`app.json`). Bundle id / Android
+  package `com.mooseco.onward` is a **placeholder**, set in `app.config.ts`.
+- **Palette:** primary `#5E7288`, secondary `#93A58C`, accent `#C9A45C`, background
+  `#F6F3EE` — `src/theme/colors.ts`, which replaces the palette in §6. The palette key
+  names there are inherited and no longer describe the colours; do not rename them.
+  Body text uses a derived dark ink, because the four colours alone do not give enough
+  contrast for this audience, and the accent is decorative only.
+- **Artwork:** placeholders drawn by `scripts/make-placeholder-assets.mjs`. No Moosii
+  artwork is left in `assets/`; the wordmark is text.
+- **Vocabulary:** "lesson", "Your path", "points". The database still says `moosies`,
+  `user_mlp` and `Mlp*`; those are internal names and stay.
+- **No children.** The children screens, the add-a-child gate and the paywall are gone.
+  Onboarding is sign-in → name → demographics, and `app/(onboarding)/info/demographics.tsx`
+  owns the only `useCompleteOnboarding` call: after the last answer, or at once when no
+  questions are configured. `useUserChildren` survives only because the free-text update
+  UI imports it; that UI is kept as built behind `EXPO_PUBLIC_FREEFORM_UPDATES_ENABLED`,
+  which is OFF.
+- **Kept as built:** streaks, points, daily games, activities, lessons, the path. Take a
+  Moment stays flagged OFF.
+- **Sign-up is OFF on the onward Supabase project**, so only an existing account can sign
+  in. That is a backend setting; do not work around it in the app.
+
 **Everything below this section is inherited from `moosii-rn` and is being revised.**
 Until a section is rewritten, read it as a description of the parenting app this was
 forked from: the engineering directives (§4, §7) still apply as written, but the product

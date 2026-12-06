@@ -1,44 +1,39 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
- * Per-variant app config. `app.json` stays as the static base; this file layers the
- * variant's display name and scheme on top.
+ * App identity for Onward. `app.json` is the static base (name, scheme, icons, splash,
+ * plugins); this file adds what needs a comment or cannot live in JSON.
  *
- * NO BUILD IDENTITY IS SET, ON PURPOSE. This repo is a fork of moosii-rn and used to
- * carry Moosii's EAS project id, update URL and bundle ids, which meant an `eas build`
- * or `eas update` run here would have landed on the Moosii app. They were removed, so
- * there is no `extra.eas.projectId`, no `updates.url`, no `runtimeVersion`, no
- * `ios.bundleIdentifier` and no `android.package` — here or in app.json. Those get set
- * once, when a NEW onward EAS project exists. Never restore Moosii's values. See the
- * header of CLAUDE.md.
+ * PLACEHOLDER — `com.mooseco.onward` is a provisional bundle id / Android package
+ * (Mark, 2026-12-06). It is not registered with Apple or Google and is expected to
+ * change before the first store build. Change it here, in this one constant.
  *
- * APP_VARIANT is inherited from moosii-rn and defaults to 'moosii'. The Supabase /
- * backend endpoints are NOT switched here — they are plain EXPO_PUBLIC_* env vars read
- * by src/lib/supabase.ts and src/lib/orchestration.ts (.env.local in local dev).
+ * NO EAS PROJECT IS LINKED, ON PURPOSE. There is no `extra.eas.projectId`, no
+ * `updates.url` and no `runtimeVersion` here or in app.json. This repo is a fork of
+ * moosii-rn; Moosii's values were removed so nothing run here can build for, or publish
+ * to, the Moosii app. They get set once, when a NEW onward EAS project exists. Never
+ * restore Moosii's. See the header of CLAUDE.md.
+ *
+ * Which Supabase project and backend the app talks to is NOT decided here — those are
+ * plain EXPO_PUBLIC_* env vars read by src/lib/supabase.ts and src/lib/backend.ts
+ * (.env.local in local dev).
  */
-const VARIANTS = ['moosii', 'financial'] as const;
-type Variant = (typeof VARIANTS)[number];
+const PLACEHOLDER_APP_ID = 'com.mooseco.onward';
 
-const raw = process.env.APP_VARIANT ?? 'moosii';
-if (!(VARIANTS as readonly string[]).includes(raw)) {
-  throw new Error(`APP_VARIANT must be one of ${VARIANTS.join(' | ')} (got "${raw}")`);
-}
-const variant = raw as Variant;
+/**
+ * The puzzle domain Word of the Day filters on (src/lib/wordPuzzles.ts reads
+ * `extra.appVariant`, a key name inherited from moosii-rn's build variants). The bundled
+ * sample words are all written for other domains, so with 'onward' the game shows
+ * "no word today" until onward has its own reviewed puzzles — rather than baby-themed
+ * samples.
+ */
+const PUZZLE_DOMAIN = 'onward';
 
-// Display name and scheme per variant. Everything else (icons, splash, plugins,
-// orientation, ...) comes from app.json unchanged.
-const IDENTITY: Record<Variant, Pick<ExpoConfig, 'name' | 'scheme'>> = {
-  moosii: { name: 'Moosii', scheme: 'moosii' },
-  financial: { name: 'Moosii Financial', scheme: 'moosii-financial' },
-};
-
-export default ({ config }: ConfigContext): ExpoConfig => {
-  const id = IDENTITY[variant];
-  return {
-    ...config,
-    name: id.name,
-    slug: config.slug ?? 'onward-rn',
-    scheme: id.scheme,
-    extra: { ...config.extra, appVariant: variant },
-  };
-};
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: config.name ?? 'Onward',
+  slug: config.slug ?? 'onward-rn',
+  ios: { ...config.ios, bundleIdentifier: PLACEHOLDER_APP_ID },
+  android: { ...config.android, package: PLACEHOLDER_APP_ID },
+  extra: { ...config.extra, appVariant: PUZZLE_DOMAIN },
+});

@@ -9,6 +9,11 @@ import { colors, typography, spacing, radius } from '@/theme';
 
 const GENDER_OPTIONS = ['Male', 'Female', 'Non-binary', 'Prefer not to say'] as const;
 
+// Many people using Onward are over 60, and some are well over 80. The picker goes back
+// to 1920 and opens at 1960 so nobody has to spin through decades to reach their year.
+const EARLIEST_BIRTH_DATE = new Date(1920, 0, 1);
+const DEFAULT_PICKER_DATE = new Date(1960, 0, 1);
+
 function formatDate(date: Date): string {
   return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 }
@@ -55,7 +60,7 @@ export default function ProfileScreen() {
 
   return (
     <OnboardingStep
-      stepLabel="Step 2 of 5"
+      stepLabel="Step 2 of 3"
       heading="Tell us about yourself"
       subheading="Your profile helps us personalize your experience."
       onNext={handleNext}
@@ -69,14 +74,14 @@ export default function ProfileScreen() {
           style={styles.input}
           value={firstName}
           onChangeText={setFirstName}
-          placeholder="How you'll appear to others"
+          placeholder="What should we call you?"
           placeholderTextColor={colors.textDisabled}
           autoCapitalize="words"
           autoCorrect={false}
           autoFocus
           returnKeyType="next"
         />
-        <Text style={styles.hint}>This is the name other members will see.</Text>
+        <Text style={styles.hint}>This is how the app will address you.</Text>
       </View>
 
       {/* Name */}
@@ -122,11 +127,11 @@ export default function ProfileScreen() {
               <Text style={styles.doneText}>Done</Text>
             </Pressable>
             <DateTimePicker
-              value={birthDate ?? new Date(1990, 0, 1)}
+              value={birthDate ?? DEFAULT_PICKER_DATE}
               mode="date"
               display="spinner"
               maximumDate={new Date()}
-              minimumDate={new Date(1940, 0, 1)}
+              minimumDate={EARLIEST_BIRTH_DATE}
               onChange={handleDateChange}
             />
           </View>
@@ -134,11 +139,11 @@ export default function ProfileScreen() {
 
         {showPicker && Platform.OS === 'android' && (
           <DateTimePicker
-            value={birthDate ?? new Date(1990, 0, 1)}
+            value={birthDate ?? DEFAULT_PICKER_DATE}
             mode="date"
             display="default"
             maximumDate={new Date()}
-            minimumDate={new Date(1940, 0, 1)}
+            minimumDate={EARLIEST_BIRTH_DATE}
             onChange={handleDateChange}
           />
         )}
@@ -185,7 +190,7 @@ const styles = StyleSheet.create({
   },
   hint: {
     ...typography.caption,
-    color: colors.textDisabled,
+    color: colors.textSecondary,
   },
   input: {
     borderWidth: 1,

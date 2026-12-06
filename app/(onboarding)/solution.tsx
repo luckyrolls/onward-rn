@@ -5,24 +5,24 @@ import { colors, typography, spacing, radius } from '@/theme';
 
 const FEATURES = [
   {
-    icon: '🎯',
-    heading: 'Your personal learning path',
-    body: 'Moosii builds a custom queue based on your child\'s age, stage, and situation. No browsing required.',
+    icon: '🧭',
+    heading: 'Your path',
+    body: 'Onward lines up what to look at next, so you do not have to go searching.',
   },
   {
-    icon: '⚡',
-    heading: 'Bite-sized lessons',
-    body: 'Each lesson takes under 3 minutes. Swipe through cards during nap time, feeding, or any spare moment.',
+    icon: '📖',
+    heading: 'Short lessons',
+    body: 'Each lesson is a few short cards. Read one when you have a moment, and stop whenever you like.',
   },
   {
-    icon: '✅',
-    heading: 'Expert-reviewed content',
-    body: 'Every safety lesson is reviewed by pediatric experts before it reaches you.',
+    icon: '🌱',
+    heading: 'Small things to try',
+    body: 'Some lessons end with something to do in your own time. You decide if and when.',
   },
   {
     icon: '🔄',
-    heading: 'Adapts as you grow',
-    body: 'As your child hits new milestones, your learning path updates automatically.',
+    heading: 'Changes with you',
+    body: 'A few short questions now and then help keep your path relevant to you.',
   },
 ];
 
@@ -32,9 +32,9 @@ export default function SolutionScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <Text style={styles.eyebrow}>The solution</Text>
+        <Text style={styles.eyebrow}>How Onward helps</Text>
         <Text style={styles.heading}>
-          The right guidance, exactly when you need it.
+          A steady path, a little at a time.
         </Text>
 
         <View style={styles.cards}>
@@ -49,8 +49,13 @@ export default function SolutionScreen() {
           ))}
         </View>
 
+        <Text style={styles.note}>
+          Onward shares general information. It is not medical advice and does not replace
+          your care team.
+        </Text>
+
         <Pressable style={styles.button} onPress={() => router.push('/(onboarding)/verify')}>
-          <Text style={styles.buttonText}>Create my account →</Text>
+          <Text style={styles.buttonText}>Continue with email</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>
@@ -102,6 +107,10 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   cardBody: {
+    ...typography.body,
+    color: colors.textSecondary,
+  },
+  note: {
     ...typography.body,
     color: colors.textSecondary,
   },

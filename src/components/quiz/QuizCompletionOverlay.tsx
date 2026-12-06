@@ -26,19 +26,19 @@ export default function QuizCompletionOverlay({ visible, pointsEarned, totalMoos
             <View style={styles.earnedBlock}>
               <Text style={styles.earnedPoints}>+{pointsEarned}</Text>
               <Text style={styles.earnedLabel}>
-                Moosies earned for completing this lesson
+                {pointsEarned === 1 ? 'point' : 'points'} earned for completing this lesson
               </Text>
             </View>
           ) : (
             <Text style={styles.subHeading}>
-              Keep going — Moosies add up with every lesson you finish.
+              Points add up with every lesson you finish.
             </Text>
           )}
 
           <View style={styles.totalCard}>
-            <Text style={styles.totalLabel}>Your Moosii total</Text>
+            <Text style={styles.totalLabel}>Your total</Text>
             <Text style={styles.totalCount}>{totalMoosies.toLocaleString()}</Text>
-            <Text style={styles.totalSub}>{totalMoosies === 1 ? 'Moosie' : 'Moosies'}</Text>
+            <Text style={styles.totalSub}>{totalMoosies === 1 ? 'point' : 'points'}</Text>
           </View>
         </View>
 
@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
   earnedPoints: {
     fontSize: 64,
     fontWeight: '700',
-    color: colors.ctaBackground,
+    color: colors.textOnDark,
     lineHeight: 72,
   },
   earnedLabel: {
@@ -122,17 +122,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingBottom: spacing.xl,
   },
+  // Inverted: this overlay's background is the primary colour, so a primary button would
+  // disappear into it.
   button: {
-    backgroundColor: colors.ctaBackground,
+    backgroundColor: colors.surface,
     borderRadius: radius.pill,
     paddingVertical: spacing.md,
     alignItems: 'center',
   },
   buttonPressed: {
-    backgroundColor: colors.ctaPressed,
+    backgroundColor: colors.accentBackground,
   },
   buttonText: {
     ...typography.button,
-    color: colors.ctaText,
+    color: colors.textPrimary,
   },
 });

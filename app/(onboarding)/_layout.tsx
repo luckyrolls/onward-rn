@@ -9,8 +9,6 @@ export default function OnboardingLayout() {
       <Stack.Screen name="verify" />
       <Stack.Screen name="info/name" />
       <Stack.Screen name="info/demographics" />
-      <Stack.Screen name="info/children" />
-      <Stack.Screen name="paywall" />
     </Stack>
   );
 }

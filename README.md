@@ -1,111 +1,107 @@
-# moosii-rn
+# onward-rn
 
-React Native / Expo (SDK 58, managed workflow) client for Moosii. Product and
-architecture context lives in [CLAUDE.md](CLAUDE.md); this file covers running and
-building.
+React Native / Expo (SDK 58, managed workflow) app for **Onward** — life after cancer
+treatment. A fork of `moosii-rn`; read the header of [CLAUDE.md](CLAUDE.md) first. This
+file covers running it.
 
-Add and update dependencies with `npx expo install`, never `npm install` — see the SDK
-version and dependency rules in [CLAUDE.md](CLAUDE.md).
+Add and update dependencies with `npx expo install`, never `npm install <pkg>` — see the
+SDK version and dependency rules in [CLAUDE.md](CLAUDE.md).
 
-## Local development
+## What it talks to
 
-```bash
-npm install
-npx expo start
-```
+| | |
+|---|---|
+| Supabase project | `kgidcpuvsktqwwrzyvne` (a demo database; it is wiped, not promoted) |
+| Backend | `https://moosii-cms-backend-1.onrender.com` (`GET /version` → `domain: "onward"`) |
 
-### Running in Expo Go
-
-`expo-dev-client` is a dependency (the `*-dev` build profiles need it), so `npx expo start`
-targets a development build by default. To run in Expo Go instead, ask for it explicitly:
-
-```bash
-npx expo start --go
-```
-
-The Expo Go app on the device has to match the project's SDK version — currently SDK 58.
-An older Expo Go will fail to open the project, so update it from the App Store or Play
-Store after an SDK upgrade.
-
-**Open the project from inside Expo Go — do not scan the QR with the iPhone Camera app.**
-Camera opens the QR as a web page, and that page defaults to the Development Build option,
-so the link it hands over uses the custom `moosii://` scheme. Nothing is installed to
-answer that scheme, so Expo Go reports an unknown scheme and the dev server logs
-`Unable to determine redirect location for runtime 'custom'`. Either scan from Expo Go's
-own scanner, or use "Enter URL manually" and type the `exp://` URL the terminal prints,
-for example `exp://192.168.68.56:8081`. If the project is listed under Recent in Expo Go,
-clear it first: that entry can still hold the old custom-scheme URL.
-
-Local dev reads `.env.local` (gitignored). It needs:
+Local dev reads `.env.local` (gitignored — never commit it):
 
 ```
-EXPO_PUBLIC_SUPABASE_URL=
-EXPO_PUBLIC_SUPABASE_ANON_KEY=
-EXPO_PUBLIC_BACKEND_URL=
+EXPO_PUBLIC_SUPABASE_URL=https://kgidcpuvsktqwwrzyvne.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=<the onward anon key — never the service-role key>
+EXPO_PUBLIC_BACKEND_URL=https://moosii-cms-backend-1.onrender.com
+```
+
+Optional flags, each off unless set to the literal `true`:
+
+```
+EXPO_PUBLIC_DAILY_GAMES_ENABLED=true      # shows the Games tab
+EXPO_PUBLIC_TAKE_A_MOMENT_ENABLED=false   # stays off until its content is reviewed
 EXPO_PUBLIC_FREEFORM_UPDATES_ENABLED=false
 ```
 
-`APP_VARIANT` is not needed locally; it defaults to `moosii`.
+`EXPO_PUBLIC_*` values are inlined when the bundle is built, so restart the dev server
+with `--clear` after changing any of them.
 
-## App variants
+## Run it on a phone with Expo Go
 
-The app ships as two variants from one codebase and one EAS project. The variant is
-chosen by the `APP_VARIANT` env var, which `app.config.ts` turns into the build
-identity (`app.json` is the static base; `app.config.ts` layers the variant on top):
+Expo Go is enough — no development build is needed. Every native module this app uses
+ships inside Expo Go for SDK 58, and sign-in is an emailed code, so there is no deep link
+or custom scheme to register.
 
-| variant | name | iOS bundle id / Android package | scheme |
-|---|---|---|---|
-| `moosii` (default) | Moosii | `com.moosii.app` | `moosii` |
-| `financial` | Moosii Financial | `com.moosii.app.financial` | `moosii-financial` |
+1. Install **Expo Go** from the App Store or Play Store. It must support SDK 58; an older
+   Expo Go will refuse to open the project.
+2. Put the phone and this computer on the same Wi-Fi.
+3. In this folder:
 
-Nothing under `src/` knows about the variant. Which Supabase project and backend a
-build talks to is decided purely by the `EXPO_PUBLIC_*` env vars that the EAS build
-profile supplies.
+   ```bash
+   npm install
+   ```
 
-## EAS builds
+   ```bash
+   npx expo start --go --clear
+   ```
 
-`.env.local` never reaches EAS Build (it is gitignored, and EAS honours `.gitignore`),
-so every build profile in `eas.json` carries its own `EXPO_PUBLIC_*` values. They are
-public by design: the anon key and URLs are safe to bundle, RLS protects the data.
-Never put a service-role key in `eas.json`.
+   `--go` matters: `expo-dev-client` is installed, so without it the dev server targets a
+   development build and Expo Go cannot open the link.
+4. **Open the project from inside Expo Go.** On Android, use Expo Go's own "Scan QR code".
+   On iPhone, if the Camera app's QR link fails with an unknown-scheme error, open Expo Go
+   and use "Enter URL manually" with the `exp://…:8081` address the terminal prints.
+5. If the phone cannot reach the computer (guest Wi-Fi, VPN, firewall), restart with a
+   tunnel:
 
-Base profiles `development`, `preview`, `production` carry no env and are not built
-directly. Build the variant profiles:
+   ```bash
+   npx expo start --go --clear --tunnel
+   ```
 
-| profile | extends | variant | notes |
-|---|---|---|---|
-| `moosii` | preview | moosii | internal distribution, prod Supabase + backend, feature flags off |
-| `moosii-dev` | development | moosii | dev client, prod Supabase + backend, free-form updates flag on |
-| `financial` | preview | financial | **stub** — placeholder Supabase URL/key and backend URL |
-| `financial-dev` | development | financial | **stub** — same placeholders |
+   The first time, Expo asks to install `@expo/ngrok`; say yes.
+
+The first request after the backend has been idle can take 20–30 seconds: the Render
+instance sleeps after about 15 minutes without traffic. The app waits for it.
+
+**Sign-up is switched off on the onward Supabase project** ("Allow new users to sign up"
+is OFF), so only an email that already has an account there can sign in. A new address is
+refused at the "Send code" step: Supabase answers `422 signup_disabled`, and the screen shows
+"Signups not allowed for this instance".
+
+## Checks
 
 ```bash
-npx eas-cli@latest build --profile moosii --platform ios
+npx tsc --noEmit
 ```
 
 ```bash
-npx eas-cli@latest build --profile moosii --platform android
+npx expo-doctor
 ```
-
-The `financial` profiles build a valid app with the right identity, but the values
-are `PLACEHOLDER-…` strings: the second Supabase project and second backend
-deployment do not exist yet. Replace the three `EXPO_PUBLIC_*` values in both
-`financial*` profiles once they do. The financial build must point at its own backend
-deployment, because the backend verifies app JWTs against the Supabase project it is
-configured with.
-
-The EAS CLI is deliberately not a project dependency (expo-doctor flags that). Use
-`npx eas-cli@latest …` or install it globally with `npm i -g eas-cli`.
-
-Development profiles use `expo-dev-client`; run them with `npx expo start --dev-client`.
-
-### First-time setup on a new machine
 
 ```bash
-npx eas-cli@latest login
+npx eslint .
 ```
 
-This repo is not linked to an EAS project — see the header of [CLAUDE.md](CLAUDE.md).
+Lint uses the default Expo rules (`eslint.config.js`). It currently reports 54 errors, all in
+code inherited from `moosii-rn` — mostly the React compiler rules in the games and Take a
+Moment screens. There are no tests in this repo yet.
+
+## Builds
+
+**There are none, on purpose.** No EAS project is linked: `app.json` has no
+`extra.eas.projectId`, no update URL and no `runtimeVersion`, and `eas.json` holds a single
+`development` profile with no channel. Never run `eas build`, `eas update` or `eas submit`
+until an onward EAS project exists, and never re-add Moosii's values — see the header of
+[CLAUDE.md](CLAUDE.md).
+
+The bundle id / Android package `com.mooseco.onward` in `app.config.ts` is a placeholder.
+
 When the onward project is created, note that `eas init` cannot write into a TypeScript
 dynamic config — it fails with `Error reading Expo config … Unexpected token '{'` after
 creating the project. Move `app.config.ts` aside for the one command, then put it back:
@@ -114,5 +110,13 @@ creating the project. Move `app.config.ts` aside for the one command, then put i
 mv app.config.ts app.config.ts.tmp && npx eas-cli@latest init && mv app.config.ts.tmp app.config.ts
 ```
 
-Reading the config works fine, so only `init` needs this; `eas build` and `eas config`
-handle `app.config.ts` normally.
+## Placeholder artwork
+
+`assets/icon.png`, `adaptive-icon.png`, `splash.png` and `icon-cream.png` are generated
+stand-ins in the provisional palette:
+
+```bash
+node scripts/make-placeholder-assets.mjs
+```
+
+Replace the files (keep the names) when real artwork exists.

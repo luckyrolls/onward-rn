@@ -104,7 +104,7 @@ export default function ActivityEndCard({ lessonId, followupAfterDays, onContinu
             {/* Only ever the server's number. The activity's completion pays 0; the
                 "I did it" is what pays, so a repeat tap correctly shows nothing. */}
             {awarded !== null && awarded > 0 && (
-              <Text style={styles.awarded}>+{awarded} Moosies</Text>
+              <Text style={styles.awarded}>+{awarded} {awarded === 1 ? 'point' : 'points'}</Text>
             )}
           </>
         )}

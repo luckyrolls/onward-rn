@@ -13,10 +13,10 @@ export default function QuestionnaireIntroOverlay({ visible, onDismiss }: Props)
         <View style={styles.card}>
           <Text style={styles.emoji}>🎯</Text>
 
-          <Text style={styles.heading}>Quick milestone check-in</Text>
+          <Text style={styles.heading}>A few quick questions</Text>
 
           <Text style={styles.body}>
-            These short questions help us understand where you and your baby are right now — so your learning path stays perfectly timed and relevant.
+            These short questions help us understand how things are for you right now, so your path stays relevant.
           </Text>
 
           <Text style={styles.body}>

@@ -15,19 +15,19 @@ interface Props {
 
 const SLIDES = [
   {
-    emoji: '🗺️',
-    heading: 'Your personalized roadmap',
-    body: 'Welcome to your Master Learning Path. Think of this as your personalized daily roadmap for parenting confidence.',
+    emoji: '🧭',
+    heading: 'This is your path',
+    body: 'Welcome to Onward. Your path is a short list of what to look at next.',
   },
   {
-    emoji: '📚',
-    heading: 'Curated just for your child',
-    body: 'No endless searching. We serve up short, expert-approved safety lessons and quick quizzes tailored precisely to your child\'s age.',
+    emoji: '📖',
+    heading: 'Short lessons, one at a time',
+    body: 'Each lesson is a few cards to read. Some have a quick quiz, and some suggest something small to try.',
   },
   {
-    emoji: '✨',
-    heading: 'It grows with your baby',
-    body: 'As your baby grows or you answer quick milestones, your MLP automatically shifts to give you exactly what you need next.',
+    emoji: '🌱',
+    heading: 'It changes with you',
+    body: 'Now and then, a few short questions help keep your path relevant. Go at your own pace.',
   },
 ] as const;
 
@@ -83,7 +83,7 @@ export default function MlpIntroOverlay({ visible, onDismiss }: Props) {
         <View style={styles.footer}>
           {isLast ? (
             <Pressable style={styles.ctaButton} onPress={onDismiss}>
-              <Text style={styles.ctaText}>Let's Do It</Text>
+              <Text style={styles.ctaText}>Show me my path</Text>
             </Pressable>
           ) : (
             <Pressable style={styles.nextButton} onPress={handleNext}>
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.3)',
   },
   dotActive: {
-    backgroundColor: colors.ctaBackground,
+    backgroundColor: colors.textOnDark,
     width: 20,
   },
   footer: {
@@ -161,8 +161,10 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     alignItems: 'center',
   },
+  // Inverted: this overlay's background is the primary colour, so a primary button would
+  // disappear into it.
   ctaButton: {
-    backgroundColor: colors.ctaBackground,
+    backgroundColor: colors.surface,
     borderRadius: radius.md,
     paddingVertical: spacing.lg,
     alignItems: 'center',
@@ -170,7 +172,7 @@ const styles = StyleSheet.create({
   },
   ctaText: {
     ...typography.button,
-    color: colors.ctaText,
+    color: colors.textPrimary,
   },
   nextButton: {
     backgroundColor: 'rgba(255,255,255,0.15)',

@@ -1,7 +1,7 @@
-import { View, Image, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Bell, Settings } from 'lucide-react-native';
-import { colors, spacing } from '@/theme';
+import { colors, typography, spacing } from '@/theme';
 
 const UNREAD_COUNT = 0;
 
@@ -10,11 +10,7 @@ export default function MlpHeader() {
 
   return (
     <View style={styles.container}>
-      <Image
-        source={require('../../../assets/wordmark.png')}
-        style={styles.wordmark}
-        resizeMode="contain"
-      />
+      <Text style={styles.wordmark} accessibilityRole="header">Onward</Text>
       <View style={styles.actions}>
         <View style={styles.bellWrap}>
           <Bell color={colors.textOnDark} size={22} strokeWidth={1.5} />
@@ -41,14 +37,14 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     backgroundColor: colors.primary,
   },
-  wordmark: { height: 28, width: 100 },
+  wordmark: { ...typography.title, color: colors.textOnDark, letterSpacing: 0.5 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   bellWrap: { position: 'relative' },
   badge: {
     position: 'absolute',
     top: -4,
     right: -4,
-    backgroundColor: colors.ctaBackground,
+    backgroundColor: colors.surface,
     borderRadius: 999,
     minWidth: 16,
     height: 16,
@@ -60,6 +56,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     lineHeight: 18,
-    color: colors.ctaText,
+    color: colors.textPrimary,
   },
 });

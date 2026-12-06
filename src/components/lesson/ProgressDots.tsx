@@ -46,6 +46,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   dotDone: {
-    backgroundColor: colors.primaryOnDark,
+    backgroundColor: colors.borderStrong,
   },
 });

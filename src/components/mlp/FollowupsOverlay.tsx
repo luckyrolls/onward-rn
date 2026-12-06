@@ -104,7 +104,7 @@ export default function FollowupsOverlay() {
               <Text style={styles.confirmText}>Done</Text>
               {/* Only ever the server's figure. It is legitimately 0 for an activity whose
                   award was already paid, so the line is conditional, not assumed. */}
-              {awarded > 0 && <Text style={styles.confirmAward}>+{awarded} Moosies</Text>}
+              {awarded > 0 && <Text style={styles.confirmAward}>+{awarded} {awarded === 1 ? 'point' : 'points'}</Text>}
             </View>
           )}
 

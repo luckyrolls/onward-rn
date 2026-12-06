@@ -178,15 +178,15 @@ export default function QuestionnaireScreen() {
         <>
           <IntroOutroCard
             heading="All done!"
-            body="Thanks for completing the questionnaire. We're updating your learning path."
+            body="Thanks for completing the questionnaire. We're updating your path."
             ctaLabel={finishErrorMessage !== null ? 'Try again' : 'Done'}
             onCta={handleFinish}
             ctaLoading={isFinishing}
             secondaryMessage={
               isFinishing
-                ? 'Updating your learning path…'
+                ? 'Updating your path…'
                 : finishErrorMessage !== null
-                ? "We couldn't update your learning path right now. We'll try again next time you open the app."
+                ? "We couldn't update your path right now. We'll try again next time you open the app."
                 : null
             }
           />
