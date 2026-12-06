@@ -105,11 +105,8 @@ Development profiles use `expo-dev-client`; run them with `npx expo start --dev-
 npx eas-cli@latest login
 ```
 
-The project is already linked: `app.json` carries `extra.eas.projectId`
-(`c55619fb-c470-4ae5-9ea5-a4f6156d43bd`, account `luckyrolls`), and `app.config.ts`
-spreads `extra` through, so both variants inherit it.
-
-If the link ever needs redoing, note that `eas init` cannot write into a TypeScript
+This repo is not linked to an EAS project — see the header of [CLAUDE.md](CLAUDE.md).
+When the onward project is created, note that `eas init` cannot write into a TypeScript
 dynamic config — it fails with `Error reading Expo config … Unexpected token '{'` after
 creating the project. Move `app.config.ts` aside for the one command, then put it back:
 

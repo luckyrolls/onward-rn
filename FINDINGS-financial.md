@@ -1,3 +1,5 @@
+Inherited from moosii-rn; describes that app, not onward-rn.
+
 # FINDINGS — per-build config + `demo/financial` branch scope (app side)
 
 Investigation only. No code changed, no branch created, no EAS profile created, no push.

@@ -507,7 +507,7 @@ across (§7).
 
 | in the repo | where | consequence |
 |---|---|---|
-| Moosii's EAS project id | `app.json:47` (`c55619fb-c470-4ae5-9ea5-a4f6156d43bd`) | Every `eas` command here acts on the Moosii project. |
+| Moosii's EAS project id | `app.json:47` (Moosii's project id, see moosii-rn) | Every `eas` command here acts on the Moosii project. |
 | Moosii's update URL | `app.json:55` | `eas update` publishes to the endpoint installed Moosii apps poll. |
 | The slug and owner EAS matches on | `app.json:4, 50`; `app.config.ts:39` | |
 | `moosii-production` on channel `production` | `eas.json:42-47` | `eas update --channel production` from this repo would reach installed Moosii apps directly, with no review. `CLAUDE.md` already calls that a release action. |

@@ -1,3 +1,5 @@
+Inherited from moosii-rn; describes that app, not onward-rn.
+
 # FINDINGS — the RN app's surface, for the `moosii-web` seat
 
 Investigation only. No code, dependency, config or `CLAUDE.md` change.
