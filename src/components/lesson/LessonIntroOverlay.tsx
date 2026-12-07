@@ -20,7 +20,7 @@ export default function LessonIntroOverlay({ visible, onDismiss }: Props) {
     <Modal visible={visible} animationType="fade" statusBarTranslucent transparent>
       <View style={styles.backdrop}>
         <View style={styles.card}>
-          <Text style={styles.heading}>How lessons & activities work</Text>
+          <Text style={styles.heading}>How guides & activities work</Text>
           <Text style={styles.body}>
             Each one is a set of bite-sized cards. Navigate through them using taps:
           </Text>
@@ -50,11 +50,11 @@ export default function LessonIntroOverlay({ visible, onDismiss }: Props) {
           </View>
 
           <Text style={styles.hint}>
-            Get through all the cards to finish. If there's a quiz, it comes next.
+            {"Get through all the cards to finish. If there's a quick check, it comes next."}
           </Text>
 
           <Pressable style={styles.button} onPress={onDismiss}>
-            <Text style={styles.buttonText}>Got it, let's learn</Text>
+            <Text style={styles.buttonText}>{"Got it, let's learn"}</Text>
           </Pressable>
         </View>
       </View>

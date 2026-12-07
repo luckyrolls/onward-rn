@@ -28,7 +28,7 @@ export default function CompletedList() {
       ListEmptyComponent={
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyText}>
-            No completed items yet.{'\n'}Start your first lesson to see it here.
+            No completed items yet.{'\n'}Start your first guide to see it here.
           </Text>
         </View>
       }

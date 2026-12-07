@@ -38,7 +38,7 @@ export function useFavorites() {
           itemType: 'lesson' as const,
           // See useCompletedItems: no kind read on this list in this slice.
           kind: null,
-          itemName: lesson?.lesson_name ?? 'Lesson',
+          itemName: lesson?.lesson_name ?? 'Guide',
           itemDescription: lesson?.description ?? null,
           taskImage: lesson?.image_url ?? null,
           abbreviatedTitle: null,

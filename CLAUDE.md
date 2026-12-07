@@ -40,8 +40,11 @@ in one place):
   contrast for this audience, and the accent is decorative only.
 - **Artwork:** placeholders drawn by `scripts/make-placeholder-assets.mjs`. No Moosii
   artwork is left in `assets/`; the wordmark is text.
-- **Vocabulary:** "lesson", "Your path", "points". The database still says `moosies`,
-  `user_mlp` and `Mlp*`; those are internal names and stay.
+- **Vocabulary:** "guide" (a lesson), "quick check" (a lesson's quiz), "Your path",
+  "points" (Mark, 2026-12-07: "Guide and Quick Check for now"). Sentence case in running
+  text. The questionnaire is **not** a quick check: it keeps "A few quick questions". This
+  is display wording only: routes, files, identifiers, API fields and the database still
+  say `lesson`, `quiz`, `moosies`, `user_mlp` and `Mlp*`, and those stay.
 - **No children.** The children screens, the add-a-child gate and the paywall are gone.
   Onboarding is sign-in → name → demographics, and `app/(onboarding)/info/demographics.tsx`
   owns the only `useCompleteOnboarding` call: after the last answer, or at once when no

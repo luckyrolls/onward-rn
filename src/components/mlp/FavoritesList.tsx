@@ -28,7 +28,7 @@ export default function FavoritesList() {
       ListEmptyComponent={
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyText}>
-            No favorites yet.{'\n'}Star a lesson to save it for later.
+            No favorites yet.{'\n'}Star a guide to save it for later.
           </Text>
         </View>
       }

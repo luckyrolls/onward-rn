@@ -142,7 +142,7 @@ export default function LessonScreen() {
           </Pressable>
         </View>
         <View style={styles.centered}>
-          <Text style={styles.errorText}>Could not load lesson.</Text>
+          <Text style={styles.errorText}>Could not load this guide.</Text>
         </View>
       </SafeAreaView>
     );

@@ -80,7 +80,7 @@ export default function QuizScreen() {
           <Pressable hitSlop={12} onPress={() => router.back()}>
             <ArrowLeft color={colors.textOnDark} size={22} strokeWidth={1.5} />
           </Pressable>
-          <Text style={styles.headerTitle}>Quiz</Text>
+          <Text style={styles.headerTitle}>Quick check</Text>
           <View style={styles.headerSpacer} />
         </View>
         <View style={styles.centered}>
@@ -97,12 +97,12 @@ export default function QuizScreen() {
           <Pressable hitSlop={12} onPress={() => router.back()}>
             <ArrowLeft color={colors.textOnDark} size={22} strokeWidth={1.5} />
           </Pressable>
-          <Text style={styles.headerTitle}>Quiz</Text>
+          <Text style={styles.headerTitle}>Quick check</Text>
           <View style={styles.headerSpacer} />
         </View>
         <View style={styles.centered}>
           <Text style={styles.errorText}>
-            {error ? 'Could not load quiz.' : 'No questions available.'}
+            {error ? 'Could not load this quick check.' : 'No questions available.'}
           </Text>
         </View>
       </SafeAreaView>

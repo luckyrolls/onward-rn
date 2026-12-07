@@ -21,8 +21,8 @@ const SLIDES = [
   },
   {
     emoji: '📖',
-    heading: 'Short lessons, one at a time',
-    body: 'Each lesson is a few cards to read. Some have a quick quiz, and some suggest something small to try.',
+    heading: 'Short guides, one at a time',
+    body: 'Each guide is a few cards to read. Some have a quick check, and some suggest something small to try.',
   },
   {
     emoji: '🌱',

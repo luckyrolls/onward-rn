@@ -60,7 +60,7 @@ export function useCompletedItems() {
           // No kind here: this list doesn't batch-read `lessons` the way the plan does, and
           // a Do/Read badge on already-completed items isn't part of this slice.
           kind: null,
-          itemName: row.item_name || row.abbreviated_title || 'Lesson',
+          itemName: row.item_name || row.abbreviated_title || 'Guide',
           itemDescription: description,
           taskImage: row.task_image ?? null,
           abbreviatedTitle: row.abbreviated_title ?? null,

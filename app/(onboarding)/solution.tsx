@@ -11,13 +11,13 @@ const FEATURES = [
   },
   {
     icon: '📖',
-    heading: 'Short lessons',
-    body: 'Each lesson is a few short cards. Read one when you have a moment, and stop whenever you like.',
+    heading: 'Short guides',
+    body: 'Each guide is a few short cards. Read one when you have a moment, and stop whenever you like.',
   },
   {
     icon: '🌱',
     heading: 'Small things to try',
-    body: 'Some lessons end with something to do in your own time. You decide if and when.',
+    body: 'Some guides end with something to do in your own time. You decide if and when.',
   },
   {
     icon: '🔄',

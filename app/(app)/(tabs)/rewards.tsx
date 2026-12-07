@@ -27,7 +27,7 @@ export default function Rewards() {
         <View style={styles.messageBlock}>
           <Text style={styles.heading}>Points add up</Text>
           <Text style={styles.body}>
-            Every lesson you complete and quiz you pass earns points.
+            Every guide you complete and quick check you pass earns points.
           </Text>
           <Text style={styles.body}>Your points stay with you. There is no deadline.</Text>
         </View>

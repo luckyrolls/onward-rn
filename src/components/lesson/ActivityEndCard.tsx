@@ -22,7 +22,7 @@ function formatDue(iso: string): string {
 
 /**
  * The end of an ACTIVITY (api-contract §10): three choices instead of the ordinary
- * "Lesson complete!" card, and the existing state when there already is a follow-up.
+ * "Guide complete!" card, and the existing state when there already is a follow-up.
  *
  * Wording follows the web reader's ActivityEndCard so the two surfaces agree, except that
  * a skipped row reads "Not for you" here rather than the reader's "Skipped".

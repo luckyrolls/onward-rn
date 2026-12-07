@@ -14,7 +14,7 @@ export default function CompletionCard({ lessonName, withQuiz, onContinue }: Pro
     <View style={[styles.card, { minHeight: height * 0.55 }]}>
       <Text style={styles.emoji}>{withQuiz ? '📝' : '🎉'}</Text>
       <Text style={styles.heading}>
-        {withQuiz ? 'Ready for the quiz?' : 'Lesson complete!'}
+        {withQuiz ? 'Ready for the quick check?' : 'Guide complete!'}
       </Text>
       <Text style={styles.subtitle}>{lessonName}</Text>
       <Pressable
@@ -22,7 +22,7 @@ export default function CompletionCard({ lessonName, withQuiz, onContinue }: Pro
         onPress={onContinue}
       >
         <Text style={styles.buttonText}>
-          {withQuiz ? 'Take the quiz' : 'Back to home'}
+          {withQuiz ? 'Take the quick check' : 'Back to home'}
         </Text>
       </Pressable>
     </View>

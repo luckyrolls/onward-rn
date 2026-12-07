@@ -20,18 +20,18 @@ export default function QuizCompletionOverlay({ visible, pointsEarned, totalMoos
             resizeMode="contain"
           />
 
-          <Text style={styles.heading}>Lesson complete!</Text>
+          <Text style={styles.heading}>Guide complete!</Text>
 
           {pointsEarned > 0 ? (
             <View style={styles.earnedBlock}>
               <Text style={styles.earnedPoints}>+{pointsEarned}</Text>
               <Text style={styles.earnedLabel}>
-                {pointsEarned === 1 ? 'point' : 'points'} earned for completing this lesson
+                {pointsEarned === 1 ? 'point' : 'points'} earned for completing this guide
               </Text>
             </View>
           ) : (
             <Text style={styles.subHeading}>
-              Points add up with every lesson you finish.
+              Points add up with every guide you finish.
             </Text>
           )}
 

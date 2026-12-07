@@ -17,7 +17,7 @@ export default function WelcomeScreen() {
             Life after treatment,{'\n'}one step at a time.
           </Text>
           <Text style={styles.subtitle}>
-            Short lessons and small things to try,{'\n'}at your own pace.
+            Short guides and small things to try,{'\n'}at your own pace.
           </Text>
         </View>
 
