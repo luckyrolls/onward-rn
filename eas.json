@@ -9,7 +9,8 @@
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_DAILY_GAMES_ENABLED": "true",
-        "EXPO_PUBLIC_TAKE_A_MOMENT_ENABLED": "false"
+        "EXPO_PUBLIC_TAKE_A_MOMENT_ENABLED": "false",
+        "EXPO_PUBLIC_FREEFORM_UPDATES_ENABLED": "true"
       }
     }
   }

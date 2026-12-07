@@ -103,29 +103,38 @@ export interface DemographicQuestion {
   answers: DemographicAnswer[];
 }
 
-// Free-form parent updates (§2j classify-update). The app only ever surfaces
-// consequences to the parent — the ack message and the distress response — never
-// the raw classification internals (signals, confidence, tiers, enrichments).
-export type DistressTier = 'none' | 'strain' | 'overwhelm' | 'safety';
+// Free-text updates (backend api-contract, POST /classify-update). The app only ever
+// surfaces what the backend wrote FOR the person — the support responses and the
+// acknowledgement — never the classification internals (signals, confidence, tiers,
+// proposed or withheld tracks).
 
-export interface DistressResource {
+/** A way to reach help. `kind` decides the link: phone → tel:, text → sms:, url → the link itself. */
+export interface SupportResource {
+  /** Not narrowed to the known kinds on purpose: an unknown kind is shown, just not tappable. */
+  kind: string;
   label: string;
   value: string;
-  kind: 'phone' | 'text' | 'url';
 }
 
-export interface DistressResponse {
-  message: string;
-  resources: DistressResource[];
+/**
+ * One item of the response's `responses[]`, after validation. Today's kinds are
+ * `distress` (level strain | overwhelm | safety), `symptom` (a fixed "contact your care
+ * team" message, no resources) and, on deployments with a child model, `health`.
+ * `kind` stays a plain string so a kind this build has never heard of still renders.
+ */
+export interface SupportResponse {
+  kind: string;
+  level: string | null;
+  /** Never empty: an item with neither a message nor a resource is dropped before it gets here. */
+  message: string | null;
+  resources: SupportResource[];
 }
 
 export interface ParentUpdateResult {
+  /** `responses[]` in the order the backend sent them. Empty for an ordinary update. */
+  responses: SupportResponse[];
+  /** The ordinary acknowledgement. The backend sends null when a response above replaces it. */
   ackMessage: string | null;
-  distressTier: DistressTier;
-  distressResponse: DistressResponse | null;
-  // Derived: did this update change the MLP (applied a track / recorded a
-  // milestone / made a questionnaire redundant)? Drives MLP query invalidation.
-  mlpChanged: boolean;
 }
 
 // ---------------------------------------------------------------------------

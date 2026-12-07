@@ -45,9 +45,17 @@ in one place):
 - **No children.** The children screens, the add-a-child gate and the paywall are gone.
   Onboarding is sign-in → name → demographics, and `app/(onboarding)/info/demographics.tsx`
   owns the only `useCompleteOnboarding` call: after the last answer, or at once when no
-  questions are configured. `useUserChildren` survives only because the free-text update
-  UI imports it; that UI is kept as built behind `EXPO_PUBLIC_FREEFORM_UPDATES_ENABLED`,
-  which is OFF.
+  questions are configured. Nothing in the app reads the `children` table any more.
+- **Free-text updates are ON** (Mark, 2026-12-07): `EXPO_PUBLIC_FREEFORM_UPDATES_ENABLED`
+  defaults on here and only the literal `false` turns it off (`src/config/featureFlags.ts`).
+  The request body is `{ raw_text }` only — **never send `child_id`; the onward backend
+  refuses it with 400.** The screen shows every item of the response's `responses[]` in the
+  order received, in full, then `ack_message`; the wording is the backend's and is never
+  shortened or added to in the app. Parsing is in `src/lib/updateResponses.ts`, and this one
+  call has its own 120-second timeout (`UPDATE_TIMEOUT_MS`). The files keep their inherited
+  `ParentUpdate*` / `DistressView` names.
+- **The profile's "Financial situation" picker is hidden.** The `user.financials` column
+  and `FINANCIAL_STATUS_OPTIONS` are left in place.
 - **Kept as built:** streaks, points, daily games, activities, lessons, the path. Take a
   Moment stays flagged OFF.
 - **Sign-up is OFF on the onward Supabase project**, so only an existing account can sign

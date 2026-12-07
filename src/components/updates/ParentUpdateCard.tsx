@@ -1,57 +1,31 @@
 import { useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { Sparkles } from 'lucide-react-native';
-import { useUserChildren, type Child } from '@/hooks/useUserChildren';
-import ParentUpdateSheet from './ParentUpdateSheet';
+import { PenLine } from 'lucide-react-native';
+import ParentUpdateSheet, { UPDATE_PROMPT } from './ParentUpdateSheet';
 import { colors, typography, spacing, radius } from '@/theme';
 
 /**
- * Youngest child = most recent birth (largest year, then month). Nulls sort oldest.
- * The parent update defaults to the youngest child; multi-child families can switch
- * in the sheet.
- */
-function pickYoungest(children: Child[]): Child | undefined {
-  if (children.length === 0) return undefined;
-  return [...children].sort((a, b) => {
-    const ay = a.birthYear ?? -Infinity;
-    const by = b.birthYear ?? -Infinity;
-    if (ay !== by) return by - ay;
-    return (b.birthMonth ?? -Infinity) - (a.birthMonth ?? -Infinity);
-  })[0];
-}
-
-function childName(child: Child | undefined): string {
-  return child?.nickname?.trim() || 'your little one';
-}
-
-/**
- * Slim, input-shaped entry card pinned near the top of the Upcoming list. Parent-
- * initiated, always available, never demanded — tapping opens the update sheet.
+ * Input-shaped entry card at the top of the path. Always there, never demanded — tapping
+ * it opens the update sheet. The file keeps its inherited name; there is no parent and no
+ * child in onward, and the update is about the person themself.
  */
 export default function ParentUpdateCard() {
-  const { data: children = [] } = useUserChildren();
   const [sheetOpen, setSheetOpen] = useState(false);
-
-  const youngest = pickYoungest(children);
-
-  // Nothing to attribute an update to — don't offer the entry point.
-  if (!youngest) return null;
 
   return (
     <View style={styles.container}>
-      <Pressable style={styles.card} onPress={() => setSheetOpen(true)}>
-        <Sparkles size={18} color={colors.primary} />
-        <Text style={styles.placeholder} numberOfLines={1}>
-          What's new with {childName(youngest)}?
-        </Text>
+      <Pressable
+        style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+        onPress={() => setSheetOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={UPDATE_PROMPT}
+        accessibilityHint="Opens a box to write an update"
+      >
+        <PenLine size={20} color={colors.primary} />
+        <Text style={styles.placeholder}>{UPDATE_PROMPT}</Text>
       </Pressable>
 
-      <ParentUpdateSheet
-        visible={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        childOptions={children}
-        initialChildId={youngest.id}
-      />
+      <ParentUpdateSheet visible={sheetOpen} onClose={() => setSheetOpen(false)} />
     </View>
   );
 }
@@ -65,12 +39,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    minHeight: 48,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     borderRadius: radius.pill,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
+  },
+  cardPressed: {
+    backgroundColor: colors.accentBackground,
   },
   placeholder: {
     ...typography.body,

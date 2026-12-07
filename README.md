@@ -22,13 +22,17 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=<the onward anon key — never the service-role ke
 EXPO_PUBLIC_BACKEND_URL=https://moosii-cms-backend-1.onrender.com
 ```
 
-Optional flags, each off unless set to the literal `true`:
+Optional flags:
 
 ```
-EXPO_PUBLIC_DAILY_GAMES_ENABLED=true      # shows the Games tab
-EXPO_PUBLIC_TAKE_A_MOMENT_ENABLED=false   # stays off until its content is reviewed
-EXPO_PUBLIC_FREEFORM_UPDATES_ENABLED=false
+EXPO_PUBLIC_DAILY_GAMES_ENABLED=true        # off unless the literal `true`; shows the Games tab
+EXPO_PUBLIC_TAKE_A_MOMENT_ENABLED=false     # off unless the literal `true`; stays off until its content is reviewed
+EXPO_PUBLIC_FREEFORM_UPDATES_ENABLED=false  # ON unless the literal `false`; this line turns free-text updates off
 ```
+
+Free-text updates ("How are things going today?" at the top of the path) are on by
+default. They call `POST /classify-update`, which can take over a minute when the backend
+has been asleep; the app waits up to two minutes for that one call.
 
 `EXPO_PUBLIC_*` values are inlined when the bundle is built, so restart the dev server
 with `--clear` after changing any of them.

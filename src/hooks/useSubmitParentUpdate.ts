@@ -1,74 +1,67 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { logger } from '@/lib/logger';
-import {
-  backendPost,
-  BackendError,
-  BackendNoSessionError,
-  BackendTimeoutError,
-} from '@/lib/backend';
-import type { ParentUpdateResult, DistressResponse, DistressTier } from '@/types/domain';
+import { backendPost, BackendError } from '@/lib/backend';
+import { parseUpdateResponse } from '@/lib/updateResponses';
+import type { ParentUpdateResult } from '@/types/domain';
 
 interface SubmitInput {
   rawText: string;
-  childId: string;
-}
-
-// Raw §2j response — we read only the parent-facing fields + the change signals.
-// Classification internals (signals, confidence, provenance) are intentionally ignored.
-interface ClassifyUpdateResponse {
-  proposed_enrichments?: { applied?: boolean }[];
-  milestones_recorded?: string[];
-  ack_message?: string | null;
-  redundant_questionnaires?: unknown[];
-  distress?: {
-    tier?: DistressTier;
-    response?: DistressResponse | null;
-  } | null;
 }
 
 /**
- * Submits a free-form parent update to the backend classifier (§2j
- * POST /classify-update). Self-scoped: user_id is derived server-side from the
- * Supabase JWT — we send only { raw_text, child_id }. For app callers the backend
- * forces persist=true / apply=true, so a successful call may have mutated the MLP.
+ * How long to wait for POST /classify-update. Far longer than BACKEND_TIMEOUT_MS because
+ * this one call can stack two slow things: the Render instance waking from sleep (20–30 s)
+ * and then the AI call. Giving up early is worse than waiting here — the backend may still
+ * finish and save the update, and the person would be told it failed and send it twice.
+ */
+export const UPDATE_TIMEOUT_MS = 120_000;
+
+/** The backend's codes for "free-text updates are not set up on this deployment". Both are 503. */
+const UNAVAILABLE_CODES = new Set(['classify_prompt_missing', 'response_copy_missing']);
+
+/**
+ * Why a send failed, reduced to the two things the sheet can say:
+ *  - `unavailable`: the backend answered that updates are not set up. Trying again will not help.
+ *  - `failed`: everything else — no network, a timeout, or any other refusal. Worth trying again.
+ */
+export class UpdateSendError extends Error {
+  readonly reason: 'unavailable' | 'failed';
+
+  constructor(reason: 'unavailable' | 'failed', cause: unknown) {
+    super(`classify-update ${reason}: ${cause instanceof Error ? cause.message : String(cause)}`);
+    this.name = 'UpdateSendError';
+    this.reason = reason;
+  }
+}
+
+/**
+ * Sends a free-text update to the backend classifier (POST /classify-update).
+ *
+ * The body is `{ raw_text }` and nothing else. The user comes from the Supabase JWT, and
+ * onward has no child in its data model: the onward backend REFUSES a `child_id` with 400,
+ * so do not add one back. For app callers the backend always saves the update and applies
+ * what it finds, and it rebuilds the path before it answers — so a success may have changed
+ * the path, and the path query is refreshed on every success rather than guessed at.
  */
 export function useSubmitParentUpdate() {
-  return useMutation({
-    mutationFn: async ({ rawText, childId }: SubmitInput): Promise<ParentUpdateResult> => {
+  const queryClient = useQueryClient();
+
+  return useMutation<ParentUpdateResult, UpdateSendError, SubmitInput>({
+    mutationFn: async ({ rawText }) => {
       try {
-        // No user_id — the backend self-scopes app callers from the token.
-        const data = await backendPost<ClassifyUpdateResponse>('/classify-update', {
-          raw_text: rawText,
-          child_id: childId,
-        });
-
-        const distressTier: DistressTier = data.distress?.tier ?? 'none';
-        const distressResponse = data.distress?.response ?? null;
-
-        // MLP changed if a track activated, a milestone was recorded, or a
-        // questionnaire became redundant (all cause a server-side rebuild).
-        const mlpChanged =
-          (data.proposed_enrichments?.some(e => e.applied === true) ?? false) ||
-          (data.milestones_recorded?.length ?? 0) > 0 ||
-          (data.redundant_questionnaires?.length ?? 0) > 0;
-
-        return {
-          // Distress leads — backend sends ack_message null when distress present.
-          ackMessage: distressResponse ? null : (data.ack_message ?? null),
-          distressTier,
-          distressResponse,
-          mlpChanged,
-        };
+        const data = await backendPost<unknown>(
+          '/classify-update',
+          { raw_text: rawText },
+          { timeoutMs: UPDATE_TIMEOUT_MS }
+        );
+        return parseUpdateResponse(data);
       } catch (err) {
-        // Message wording unchanged from before the shared helper.
-        if (err instanceof BackendTimeoutError) throw new Error('classify-update timed out');
-        if (err instanceof BackendNoSessionError) throw new Error('No active session');
-        if (err instanceof BackendError) {
-          const detail = err.detail ? ` — ${err.detail}` : '';
-          throw new Error(`classify-update failed: ${err.code}${detail}`);
-        }
-        throw err;
+        const unavailable = err instanceof BackendError && UNAVAILABLE_CODES.has(err.code);
+        throw new UpdateSendError(unavailable ? 'unavailable' : 'failed', err);
       }
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['mlp', 'upcoming'] });
     },
     onError: (error) => {
       logger.captureException(error, { context: 'submitParentUpdate' });

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {
   View, Text, TextInput, Pressable, Platform,
   ActivityIndicator, ScrollView, StyleSheet,
@@ -6,10 +6,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useRouter } from 'expo-router';
-import { useUserProfile } from '@/hooks/useUserProfile';
+import { useUserProfile, type UserProfile } from '@/hooks/useUserProfile';
 import { useSaveUserProfile } from '@/hooks/useSaveUserProfile';
-import OptionPicker from '@/components/onboarding/OptionPicker';
-import { FINANCIAL_STATUS_OPTIONS } from '@/constants/onboarding';
 import { colors, typography, spacing, radius } from '@/theme';
 
 const GENDER_OPTIONS = ['Male', 'Female', 'Non-binary', 'Prefer not to say'] as const;
@@ -37,28 +35,31 @@ function parseIsoDate(iso: string | null): Date | null {
 }
 
 export default function ProfileScreen() {
-  const router = useRouter();
   const { data: profile, isLoading } = useUserProfile();
-  const { mutate: saveProfile, isPending, isSuccess, error } = useSaveUserProfile();
 
-  const [displayName, setDisplayName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [gender, setGender] = useState<string | null>(null);
-  const [birthDate, setBirthDate] = useState<Date | null>(null);
-  const [financials, setFinancials] = useState<string | null>(null);
+  if (isLoading) {
+    return (
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+        <ActivityIndicator color={colors.primary} style={styles.loading} />
+      </SafeAreaView>
+    );
+  }
+
+  // The form copies the profile into its own state once, when it mounts. The key makes
+  // that happen again if the profile only arrives after the first render; a background
+  // refetch of the same profile keeps the key, so it never overwrites what is being typed.
+  return <ProfileForm key={profile?.id ?? 'no-profile'} profile={profile ?? null} />;
+}
+
+function ProfileForm({ profile }: { profile: UserProfile | null }) {
+  const router = useRouter();
+  const { mutate: saveProfile, isPending, error } = useSaveUserProfile();
+
+  const [displayName, setDisplayName] = useState(profile?.displayName ?? '');
+  const [lastName, setLastName] = useState(profile?.lastName ?? '');
+  const [gender, setGender] = useState<string | null>(profile?.gender ?? null);
+  const [birthDate, setBirthDate] = useState<Date | null>(parseIsoDate(profile?.birthDate ?? null));
   const [showPicker, setShowPicker] = useState(false);
-  const [initialized, setInitialized] = useState(false);
-
-  useEffect(() => {
-    if (profile && !initialized) {
-      setDisplayName(profile.displayName ?? '');
-      setLastName(profile.lastName ?? '');
-      setGender(profile.gender ?? null);
-      setBirthDate(parseIsoDate(profile.birthDate));
-      setFinancials(profile.financials ?? null);
-      setInitialized(true);
-    }
-  }, [profile, initialized]);
 
   function handleDateChange(_: DateTimePickerEvent, date?: Date) {
     if (Platform.OS === 'android') setShowPicker(false);
@@ -72,17 +73,8 @@ export default function ProfileScreen() {
         ...(lastName.trim() && { lastName: lastName.trim() }),
         ...(gender && { gender }),
         ...(birthDate && { birthDate: toIsoDate(birthDate) }),
-        ...(financials && { financials }),
       },
       { onSuccess: () => router.back() }
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-        <ActivityIndicator color={colors.primary} style={{ flex: 1 }} />
-      </SafeAreaView>
     );
   }
 
@@ -202,16 +194,6 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* Financial situation */}
-        <View style={styles.field}>
-          <Text style={styles.label}>Financial situation <Text style={styles.optional}>(optional)</Text></Text>
-          <OptionPicker
-            options={FINANCIAL_STATUS_OPTIONS}
-            selected={financials}
-            onSelect={v => setFinancials(v === financials ? null : v)}
-          />
-        </View>
-
         {error !== null && (
           <Text style={styles.errorText}>Failed to save. Please try again.</Text>
         )}
@@ -233,6 +215,7 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
+  loading: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

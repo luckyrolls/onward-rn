@@ -38,7 +38,13 @@ export class BackendError extends Error {
   }
 }
 
-/** The request was aborted at BACKEND_TIMEOUT_MS. */
+/** Per-call overrides. Only a route that is known to be slow should pass one. */
+export interface BackendRequestOptions {
+  /** Abort after this long instead of BACKEND_TIMEOUT_MS. */
+  timeoutMs?: number;
+}
+
+/** The request was aborted at its timeout (BACKEND_TIMEOUT_MS unless the caller gave one). */
 export class BackendTimeoutError extends Error {
   constructor() {
     super('backend request timed out');
@@ -67,8 +73,12 @@ interface ErrorEnvelope {
  * @throws BackendNoSessionError, BackendTimeoutError, BackendError, or a plain Error
  *         when EXPO_PUBLIC_BACKEND_URL is unset
  */
-export async function backendPost<T>(path: string, body: unknown = {}): Promise<T> {
-  return request<T>('POST', path, body);
+export async function backendPost<T>(
+  path: string,
+  body: unknown = {},
+  options?: BackendRequestOptions
+): Promise<T> {
+  return request<T>('POST', path, body, options);
 }
 
 /**
@@ -79,7 +89,12 @@ export async function backendGet<T>(path: string): Promise<T> {
   return request<T>('GET', path);
 }
 
-async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+async function request<T>(
+  method: 'GET' | 'POST',
+  path: string,
+  body?: unknown,
+  options?: BackendRequestOptions
+): Promise<T> {
   const baseUrl = process.env.EXPO_PUBLIC_BACKEND_URL;
   if (!baseUrl) throw new Error('EXPO_PUBLIC_BACKEND_URL not set');
 
@@ -88,7 +103,7 @@ async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown):
   if (!token) throw new BackendNoSessionError();
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), BACKEND_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), options?.timeoutMs ?? BACKEND_TIMEOUT_MS);
 
   try {
     const response = await fetch(`${baseUrl}${path}`, {
