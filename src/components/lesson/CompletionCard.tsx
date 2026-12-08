@@ -4,10 +4,12 @@ import { colors, typography, spacing, radius } from '@/theme';
 interface Props {
   lessonName: string;
   withQuiz: boolean;
+  /** "Achievement: First guide", when finishing this guide earned one. */
+  achievementLine?: string | null;
   onContinue: () => void;
 }
 
-export default function CompletionCard({ lessonName, withQuiz, onContinue }: Props) {
+export default function CompletionCard({ lessonName, withQuiz, achievementLine, onContinue }: Props) {
   const { height } = useWindowDimensions();
 
   return (
@@ -17,6 +19,7 @@ export default function CompletionCard({ lessonName, withQuiz, onContinue }: Pro
         {withQuiz ? 'Ready for the quick check?' : 'Guide complete!'}
       </Text>
       <Text style={styles.subtitle}>{lessonName}</Text>
+      {achievementLine != null && <Text style={styles.achievement}>{achievementLine}</Text>}
       <Pressable
         style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
         onPress={onContinue}
@@ -56,6 +59,11 @@ const styles = StyleSheet.create({
   subtitle: {
     ...typography.body,
     color: colors.textSecondary,
+    textAlign: 'center',
+  },
+  achievement: {
+    ...typography.heading,
+    color: colors.textPrimary,
     textAlign: 'center',
   },
   button: {

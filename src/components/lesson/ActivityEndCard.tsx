@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View, Text, Pressable, ActivityIndicator, StyleSheet, useWindowDimensions } from 'react-native';
 import { useActivityFollowup } from '@/hooks/useActivityFollowup';
 import { useFinishActivity } from '@/hooks/useFinishActivity';
+import { useAchievementMoment } from '@/hooks/useAchievements';
 import { BackendError } from '@/lib/backend';
 import type { FinishChoice, FollowupRow } from '@/types/domain';
 import { colors, typography, spacing, radius } from '@/theme';
@@ -31,6 +32,7 @@ export default function ActivityEndCard({ lessonId, followupAfterDays, onContinu
   const { height } = useWindowDimensions();
   const { data: existing, isLoading } = useActivityFollowup(lessonId);
   const { mutate: finish, isPending } = useFinishActivity();
+  const { mark: markAchievements, line: achievementLine } = useAchievementMoment();
 
   const [saved, setSaved] = useState<FollowupRow | null>(null);
   const [awarded, setAwarded] = useState<number | null>(null);
@@ -46,6 +48,8 @@ export default function ActivityEndCard({ lessonId, followupAfterDays, onContinu
   const choose = (choice: FinishChoice) => {
     setBusy(choice);
     setError(null);
+    // What is earned now is the "before" that the Done state compares against.
+    markAchievements();
     finish(
       { lessonId, choice },
       {
@@ -106,6 +110,7 @@ export default function ActivityEndCard({ lessonId, followupAfterDays, onContinu
             {awarded !== null && awarded > 0 && (
               <Text style={styles.awarded}>+{awarded} {awarded === 1 ? 'point' : 'points'}</Text>
             )}
+            {achievementLine !== null && <Text style={styles.achievement}>{achievementLine}</Text>}
           </>
         )}
 
@@ -187,6 +192,7 @@ const styles = StyleSheet.create({
   heading: { ...typography.title, color: colors.textPrimary, textAlign: 'center' },
   note: { ...typography.body, color: colors.textSecondary, textAlign: 'center' },
   awarded: { ...typography.display, color: colors.accent },
+  achievement: { ...typography.heading, color: colors.textPrimary, textAlign: 'center' },
   choices: { gap: spacing.md, width: '100%' },
   primary: {
     backgroundColor: colors.ctaBackground,

@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MlpHeader from '@/components/mlp/MlpHeader';
+import NextAchievementLine from '@/components/mlp/NextAchievementLine';
 import StreakRow from '@/components/mlp/StreakRow';
 import FollowupsOverlay from '@/components/mlp/FollowupsOverlay';
 import MlpTabs from '@/components/mlp/MlpTabs';
@@ -15,6 +16,7 @@ export default function MlpHome() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <MlpHeader />
+      <NextAchievementLine />
       <StreakRow />
       <MlpTabs />
       {introShowing && <MlpIntroOverlay visible onDismiss={dismiss} />}

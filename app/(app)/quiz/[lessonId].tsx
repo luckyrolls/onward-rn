@@ -7,6 +7,7 @@ import { useQuiz } from '@/hooks/useQuiz';
 import { useLesson } from '@/hooks/useLesson';
 import { useCompleteLesson } from '@/hooks/useCompleteLesson';
 import { useUserProfile } from '@/hooks/useUserProfile';
+import { useAchievementMoment } from '@/hooks/useAchievements';
 import AnswerOption from '@/components/quiz/AnswerOption';
 import ProgressBar from '@/components/lesson/ProgressBar';
 import QuizCompletionOverlay from '@/components/quiz/QuizCompletionOverlay';
@@ -19,6 +20,7 @@ export default function QuizScreen() {
   const { data: questions, isLoading, error } = useQuiz(segmentId ?? '');
   const { data: lesson } = useLesson(lessonId ?? ''); // cache hit — already loaded by lesson screen
   const { mutate: completeLesson } = useCompleteLesson();
+  const { mark: markAchievements, line: achievementLine } = useAchievementMoment();
   const { data: profile } = useUserProfile();
 
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -42,6 +44,9 @@ export default function QuizScreen() {
         // Optimistic: assume first completion so the overlay shows points immediately.
         // Corrected to 0 in onSuccess if this turns out to be a retake.
         setPointsEarned(lesson.points);
+        // Before the completion is sent: what is earned now is the "before" that the
+        // overlay compares against.
+        markAchievements();
         completeLesson(
           {
             lessonId: lesson.id,
@@ -170,6 +175,7 @@ export default function QuizScreen() {
         visible={showCompletion}
         pointsEarned={pointsEarned}
         totalMoosies={profile?.moosies ?? 0}
+        achievementLine={achievementLine}
         onContinue={() => router.back()}
       />
     </SafeAreaView>

@@ -6,10 +6,12 @@ interface Props {
   visible: boolean;
   pointsEarned: number;
   totalMoosies: number;
+  /** "Achievement: First guide", when finishing this guide earned one. */
+  achievementLine?: string | null;
   onContinue: () => void;
 }
 
-export default function QuizCompletionOverlay({ visible, pointsEarned, totalMoosies, onContinue }: Props) {
+export default function QuizCompletionOverlay({ visible, pointsEarned, totalMoosies, achievementLine, onContinue }: Props) {
   return (
     <Modal visible={visible} animationType="fade" statusBarTranslucent>
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
@@ -40,6 +42,8 @@ export default function QuizCompletionOverlay({ visible, pointsEarned, totalMoos
             <Text style={styles.totalCount}>{totalMoosies.toLocaleString()}</Text>
             <Text style={styles.totalSub}>{totalMoosies === 1 ? 'point' : 'points'}</Text>
           </View>
+
+          {achievementLine != null && <Text style={styles.achievement}>{achievementLine}</Text>}
         </View>
 
         <View style={styles.footer}>
@@ -117,6 +121,11 @@ const styles = StyleSheet.create({
   totalSub: {
     ...typography.body,
     color: colors.primaryOnDark,
+  },
+  achievement: {
+    ...typography.heading,
+    color: colors.textOnDark,
+    textAlign: 'center',
   },
   footer: {
     paddingHorizontal: spacing.xl,

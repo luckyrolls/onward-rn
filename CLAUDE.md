@@ -86,6 +86,22 @@ in one place):
   with a retry. Do not add a bare `ActivityIndicator`, a `return null` or an empty-state
   message on that path. `src/lib/mlpRecomputeStatus.ts` is how the home list tells an empty
   path from one that is still being built.
+- **Achievements are worked out in the app** (Mark, 2026-12-08; names and thresholds
+  provisional, all in `src/config/achievements.ts`). Nothing is stored and the app awards no
+  points for them. Rules, which outrank any threshold: **nothing ever resets or is taken
+  away; days are total days shown up, never days in a row; no comparison with other people;
+  the wording never mentions what was missed.** "Welcome back" is therefore never shown
+  under "Next up". The pure functions are in `src/lib/achievements.ts`
+  (`npx --yes tsx scripts/check-achievements.ts` checks them); `src/hooks/useAchievements.ts`
+  reads the person's own `completed_items` and `user_activity_followups` with no row cap,
+  and `moosie_awards` only to date a point level. A failed read of the first two is shown
+  as an error, never as an empty list. Days are the phone's local dates, unlike the streak
+  view, which counts UTC days. An activity's `completed_items` row is not a guide: any
+  lesson with a follow-up row is an activity. Games, quick checks, Take a Moment and
+  free-text updates are not sources, because nothing is stored for them. The streak stays
+  as built.
+- **The Chat tab is hidden** (`href: null` in `app/(app)/(tabs)/_layout.tsx`; Mark,
+  2026-12-08). `chat.tsx` is still there. The tabs are Your path, Games, Rewards, Moment.
 - **Sign-up is OFF on the onward Supabase project**, so only an existing account can sign
   in. That is a backend setting; do not work around it in the app.
 

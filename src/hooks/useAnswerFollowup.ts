@@ -36,6 +36,8 @@ export function useAnswerFollowup() {
       queryClient.invalidateQueries({ queryKey: ['userProfile', userId] });
       // So reopening the activity shows the new status rather than the pre-answer one.
       queryClient.invalidateQueries({ queryKey: ['activityFollowup', userId, lessonId] });
+      // A did_it is a small step, so the achievements history (kept under this key) is stale.
+      queryClient.invalidateQueries({ queryKey: ['completed', userId, 'history'] });
       // The plan is deliberately NOT invalidated: a follow-up is never part of user_mlp
       // (contract invariants 1, 8), and the activity left the plan when it was completed.
     },

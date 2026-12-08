@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Flower2, Home, MessageCircle, Puzzle, Trophy } from 'lucide-react-native';
+import { Flower2, Home, Puzzle, Trophy } from 'lucide-react-native';
 import { featureFlags } from '@/config/featureFlags';
 import { colors } from '@/theme';
 
@@ -39,13 +39,10 @@ export default function TabsLayout() {
           tabBarIcon: ({ color }) => <Trophy color={color} size={24} strokeWidth={1.5} />,
         }}
       />
-      <Tabs.Screen
-        name="chat"
-        options={{
-          title: 'Chat',
-          tabBarIcon: ({ color }) => <MessageCircle color={color} size={24} strokeWidth={1.5} />,
-        }}
-      />
+      {/* Chat is hidden (Mark, 2026-12-08): it is still only a "coming soon" screen. The
+          route file stays, so showing the tab again is removing `href: null` and giving it
+          a title and an icon. */}
+      <Tabs.Screen name="chat" options={{ href: null }} />
       <Tabs.Screen
         name="moment"
         options={{

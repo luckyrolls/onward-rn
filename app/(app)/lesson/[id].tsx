@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLesson } from '@/hooks/useLesson';
 import { useCompleteLesson } from '@/hooks/useCompleteLesson';
 import { useFirstTimeFlag } from '@/hooks/useFirstTimeFlag';
+import { useAchievementMoment } from '@/hooks/useAchievements';
 import ProgressDots from '@/components/lesson/ProgressDots';
 import ProgressBar from '@/components/lesson/ProgressBar';
 import SubSegmentCard from '@/components/lesson/SubSegmentCard';
@@ -23,6 +24,7 @@ export default function LessonScreen() {
 
   const { data: lesson, isLoading, error } = useLesson(id ?? '');
   const { mutate: completeLesson } = useCompleteLesson();
+  const { mark: markAchievements, line: achievementLine } = useAchievementMoment();
   const { hasSeen: hasSeenIntro, isLoading: introLoading, dismiss: dismissIntro } = useFirstTimeFlag('has_seen_lesson_intro');
 
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -73,6 +75,9 @@ export default function LessonScreen() {
       // completed_items insert and the user_lesson_progress upsert (migration 115, F42),
       // and it pays the award. Writing here would race the route and pay the wrong amount.
       if (!lesson.withQuiz && lesson.kind !== 'activity') {
+        // Before the completion is sent: what is earned now is the "before" that the
+        // completion card compares against.
+        markAchievements();
         completeLesson({ lessonId: lesson.id, lessonName: lesson.lessonName, description: lesson.description, withQuiz: lesson.withQuiz });
       }
       fadeToCompletion();
@@ -186,6 +191,7 @@ export default function LessonScreen() {
                 <CompletionCard
                   lessonName={lesson.lessonName}
                   withQuiz={lesson.withQuiz}
+                  achievementLine={lesson.withQuiz ? null : achievementLine}
                   onContinue={handleContinue}
                 />
               )}
