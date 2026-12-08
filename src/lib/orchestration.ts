@@ -7,6 +7,13 @@ import {
   BackendTimeoutError,
 } from './backend';
 
+/**
+ * How long the app-open rebuild waits. The backend is a free instance that sleeps after
+ * about 15 minutes; waking takes 20 to 30 seconds before the rebuild itself starts, which
+ * the shared 30-second timeout cuts off. The waiting screen says "up to a minute".
+ */
+export const WAKE_TIMEOUT_MS = 60_000;
+
 interface RecomputeResponse {
   ok: boolean;
   user_id: string;
@@ -22,12 +29,19 @@ interface RecomputeResponse {
  * the server runs the recompute and returns the result inline (no job polling).
  *
  * `userId` is used for log correlation only; the server ignores it in favour of the token.
+ *
+ * `options.timeoutMs` overrides the shared 30-second backend timeout for this one call.
+ * The rebuild on app open uses WAKE_TIMEOUT_MS, because that is the call most likely to
+ * find the backend asleep.
  */
-export async function triggerMlpRecompute(userId: string): Promise<void> {
+export async function triggerMlpRecompute(
+  userId: string,
+  options?: { timeoutMs?: number },
+): Promise<void> {
   const t0 = Date.now();
 
   try {
-    const result = await backendPost<RecomputeResponse>('/mlp/recompute', {});
+    const result = await backendPost<RecomputeResponse>('/mlp/recompute', {}, options);
     logger.info('mlp-recompute', { ms: Date.now() - t0, userId, itemsWritten: result.items_written });
 
     // Seed freshness on every successful recompute (onboarding, completion,

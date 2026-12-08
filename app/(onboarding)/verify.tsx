@@ -12,6 +12,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
+import WaitingView from '@/components/ui/WaitingView';
 import { colors, typography, spacing, radius } from '@/theme';
 import { logger } from '@/lib/logger';
 
@@ -41,6 +42,9 @@ export default function VerifyScreen() {
   const [code, setCode] = useState('');
   const [step, setStep] = useState<'email' | 'code'>('email');
   const [loading, setLoading] = useState(false);
+  // True only while the code is being checked and the account row made sure of. Sending
+  // or re-sending the code keeps the form and its button spinner.
+  const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSendCode() {
@@ -56,6 +60,21 @@ export default function VerifyScreen() {
   }
 
   async function handleVerify() {
+    setVerifying(true);
+    try {
+      await verifyCode();
+    } catch (err) {
+      // A thrown network failure (rather than a returned error) used to leave the button
+      // spinning for good.
+      logger.captureException(err, { context: 'verify-code' });
+      setLoading(false);
+      setError("We couldn't check that code. Please check your connection and try again.");
+    } finally {
+      setVerifying(false);
+    }
+  }
+
+  async function verifyCode() {
     setLoading(true);
     setError(null);
 
@@ -168,6 +187,12 @@ export default function VerifyScreen() {
     if (otpError) setError(otpError.message);
   }
 
+  // From the tap on Verify until the root guard takes over: the waiting words, full
+  // screen. A failure drops back to the form below with its message and the code intact.
+  if (verifying) {
+    return <WaitingView />;
+  }
+
   if (step === 'code') {
     return (
       <KeyboardAvoidingView
@@ -226,7 +251,7 @@ export default function VerifyScreen() {
         <Text style={styles.eyebrow}>Step 1 of 3</Text>
         <Text style={styles.heading}>Enter your email</Text>
         <Text style={styles.body}>
-          Enter your email and we'll send you a sign-in code. No password needed.
+          {"Enter your email and we'll send you a sign-in code. No password needed."}
         </Text>
         <TextInput
           style={styles.input}

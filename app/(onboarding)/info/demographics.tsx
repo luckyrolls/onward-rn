@@ -1,14 +1,15 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Text, ActivityIndicator, StyleSheet } from 'react-native';
+import { Text, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import OnboardingStep from '@/components/onboarding/OnboardingStep';
 import OptionPicker from '@/components/onboarding/OptionPicker';
 import ErrorView from '@/components/ui/ErrorView';
+import WaitingView from '@/components/ui/WaitingView';
 import { useDemographicQuestions } from '@/hooks/useDemographicQuestions';
 import { useSaveDemographicResponse } from '@/hooks/useSaveDemographicResponse';
 import { useCompleteOnboarding } from '@/hooks/useCompleteOnboarding';
-import { colors, typography, spacing } from '@/theme';
+import { colors, typography } from '@/theme';
 
 /**
  * Data-driven demographic step, and the LAST step of onboarding. Pages through every
@@ -71,15 +72,12 @@ export default function DemographicsScreen() {
     );
   }
 
+  // Loading the questions, or finishing. Finishing waits on the first build of the path,
+  // which can take half a minute when the server has been idle; WaitingView says so.
   if (isLoading || noQuestions || isFinishing || finished) {
     return (
       <SafeAreaView style={styles.center}>
-        <ActivityIndicator color={colors.primary} />
-        {/* Finishing waits on the first build of the path, which can take a little while
-            when the server has been idle. Say so, rather than show a bare spinner. */}
-        {(noQuestions || isFinishing || finished) && (
-          <Text style={styles.waitText}>Setting up your path…</Text>
-        )}
+        <WaitingView />
       </SafeAreaView>
     );
   }
@@ -99,7 +97,7 @@ export default function DemographicsScreen() {
   if (!question) {
     return (
       <SafeAreaView style={styles.center}>
-        <ActivityIndicator color={colors.primary} />
+        <WaitingView />
       </SafeAreaView>
     );
   }
@@ -161,15 +159,6 @@ const styles = StyleSheet.create({
   center: {
     flex: 1,
     backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.xl,
-    gap: spacing.lg,
-  },
-  waitText: {
-    ...typography.body,
-    color: colors.textSecondary,
-    textAlign: 'center',
   },
   saveError: {
     ...typography.body,

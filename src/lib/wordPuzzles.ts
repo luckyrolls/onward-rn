@@ -3,13 +3,17 @@ import { parseWordTolerant, type WordPuzzle } from '@/vendor/moosii-games/core';
 import bundled from '@/content/word-puzzles.json';
 
 /**
- * TRIAL ONLY: Word of the Day from sample puzzles bundled with the app (copied from the
- * moosii-games fixtures/word/ folder). Real puzzles will come from the backend, tied to lessons
- * the person has completed. Until then the "open lesson" link is hidden, because these samples
- * point at placeholder lessons.
+ * TRIAL ONLY: Word of the Day from seven provisional Onward words bundled with the app
+ * (src/content/word-puzzles.json; wording from Mark, 2026-12-08, NOT clinically reviewed).
+ * Real puzzles will come from the backend, tied to lessons the person has completed. Until
+ * then the "open lesson" link is hidden: `source_lesson_id` is a placeholder on every
+ * entry, because the lessons table cannot be read without a signed-in user.
+ *
+ * The entries are tagged domain "moosii" on purpose, and so is the app's puzzle domain:
+ * see PUZZLE_DOMAIN in app.config.ts for why and for what to change later.
  */
 
-/** The app variant is the puzzle domain: "moosii" or "financial". */
+/** The puzzle domain from the app config. Only "moosii" and "financial" pass the validator. */
 function appDomain(): string {
   const variant = (Constants.expoConfig?.extra as { appVariant?: unknown } | undefined)?.appVariant;
   return typeof variant === 'string' ? variant : 'moosii';

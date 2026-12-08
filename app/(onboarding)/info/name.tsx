@@ -34,6 +34,7 @@ export default function ProfileScreen() {
   const [showPicker, setShowPicker] = useState(false);
   const [email, setEmail] = useState<string | null>(null);
   const { mutate: saveProfile, isPending } = useSaveUserProfile();
+  const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -47,6 +48,7 @@ export default function ProfileScreen() {
   }
 
   function handleNext() {
+    setSaveFailed(false);
     saveProfile(
       {
         displayName: firstName.trim(),
@@ -54,7 +56,12 @@ export default function ProfileScreen() {
         ...(gender && { gender }),
         ...(birthDate && { birthDate: toIsoDate(birthDate) }),
       },
-      { onSuccess: () => router.push('/(onboarding)/info/demographics') }
+      {
+        onSuccess: () => router.push('/(onboarding)/info/demographics'),
+        // The hook has already logged it. Without this the Continue button simply did
+        // nothing; it stays enabled, so tapping it again is the retry.
+        onError: () => setSaveFailed(true),
+      }
     );
   }
 
@@ -169,6 +176,12 @@ export default function ProfileScreen() {
           })}
         </View>
       </View>
+
+      {saveFailed && (
+        <Text style={styles.saveError}>
+          {"Error: we couldn't save that. Please check your connection and try again."}
+        </Text>
+      )}
     </OnboardingStep>
   );
 }
@@ -258,6 +271,11 @@ const styles = StyleSheet.create({
   },
   genderTextSelected: {
     color: colors.textPrimary,
+    fontWeight: '600',
+  },
+  saveError: {
+    ...typography.body,
+    color: colors.error,
     fontWeight: '600',
   },
 });

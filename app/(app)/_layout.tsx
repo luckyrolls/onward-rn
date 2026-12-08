@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { Stack } from 'expo-router';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { useMlpForegroundRecompute } from '@/hooks/useMlpForegroundRecompute';
+import WaitingView from '@/components/ui/WaitingView';
 
 export default function AppLayout() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -19,10 +19,10 @@ export default function AppLayout() {
     return () => subscription.unsubscribe();
   }, []);
 
-  if (session === undefined) {
-    return <View style={styles.loading}><ActivityIndicator /></View>;
-  }
-  if (!session) return null;
+  // Still reading the session, or signed out and about to be sent to onboarding by the
+  // root guard. Either way show the waiting words: this used to be a bare spinner on no
+  // background, then nothing at all.
+  if (!session) return <WaitingView />;
 
   return (
     <Stack>
@@ -37,7 +37,3 @@ export default function AppLayout() {
     </Stack>
   );
 }
-
-const styles = StyleSheet.create({
-  loading: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-});

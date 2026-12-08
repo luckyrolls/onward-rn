@@ -40,8 +40,11 @@ export function BreathingScreen({ onLeave }: { onLeave: () => void }) {
   const [running, setRunning] = useState(false);
   const [ended, setEnded] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  // Read when a session ends (an effect in Garden), so it is kept current in an effect too.
   const chosenRef = useRef(chosen);
-  chosenRef.current = chosen;
+  useEffect(() => {
+    chosenRef.current = chosen;
+  }, [chosen]);
 
   if (!parsed.ok) {
     return (
@@ -113,7 +116,8 @@ function Garden({
   const sessionMs = LENGTHS.find((l) => l.label === settings.length)?.ms ?? null;
   const breath = useBreathing(pattern, { clock: rnClock, sessionMs });
   const reduced = useReduceMotion();
-  const open = useRef(new Animated.Value(0)).current;
+  // State, not a ref: the value is read during render to build the animated styles.
+  const [open] = useState(() => new Animated.Value(0));
   const isOpen = breath.phase === 'inhale' || breath.phase === 'hold_in';
   const stoppedByPlayer = useRef(false);
   const wasRunning = useRef(false);
@@ -169,7 +173,9 @@ function Garden({
         ],
       };
 
-  const summary = `${settings.length === 'No timer' ? 'No timer' : settings.length.replace('min', 'minute')} · ${settings.pace.toLowerCase()} pace`;
+  // "1 min" reads "1 minute"; "3 min" and "5 min" read "3 minutes" and "5 minutes".
+  const lengthWords = settings.length === 'No timer' ? 'No timer' : settings.length.replace('min', settings.length.startsWith('1 ') ? 'minute' : 'minutes');
+  const summary = `${lengthWords} · ${settings.pace.toLowerCase()} pace`;
 
   return (
     <View style={s.garden}>

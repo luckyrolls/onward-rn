@@ -21,7 +21,8 @@ export default function TabsLayout() {
         }}
       />
       {/* Games and Take a Moment are separate tabs on purpose: relaxation has no scores or
-          "done" states, so it must never look like part of Daily Games. Hidden unless flagged on. */}
+          "done" states, so it must never look like part of Daily Games. Each is hidden only
+          when its flag is set to 'false'. */}
       <Tabs.Screen
         name="games"
         options={{
@@ -47,7 +48,9 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="moment"
         options={{
-          title: 'Take a Moment',
+          // The tab says "Moment": "Take a Moment" is cut short at this size on a phone
+          // 375 points wide or less. The screen's own title is still "Take a Moment".
+          title: 'Moment',
           href: featureFlags.takeAMomentEnabled ? undefined : null,
           tabBarIcon: ({ color }) => <Flower2 color={color} size={24} strokeWidth={1.5} />,
         }}

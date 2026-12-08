@@ -22,12 +22,16 @@ const PLACEHOLDER_APP_ID = 'com.mooseco.onward';
 
 /**
  * The puzzle domain Word of the Day filters on (src/lib/wordPuzzles.ts reads
- * `extra.appVariant`, a key name inherited from moosii-rn's build variants). The bundled
- * sample words are all written for other domains, so with 'onward' the game shows
- * "no word today" until onward has its own reviewed puzzles — rather than baby-themed
- * samples.
+ * `extra.appVariant`, a key name inherited from moosii-rn's build variants).
+ *
+ * DELIBERATELY MISLABELLED (Mark, 2026-12-08). The value is 'moosii', and every entry in
+ * src/content/word-puzzles.json is tagged "moosii", although the words are Onward's. The
+ * vendored games code only accepts the domains 'moosii' and 'financial', so an entry
+ * tagged 'onward' is thrown away by its validator. When moosii-games learns the 'onward'
+ * domain and is synced here, change this constant and the tag on every entry to 'onward'
+ * in the same commit.
  */
-const PUZZLE_DOMAIN = 'onward';
+const PUZZLE_DOMAIN = 'moosii';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,

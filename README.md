@@ -22,13 +22,17 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=<the onward anon key — never the service-role ke
 EXPO_PUBLIC_BACKEND_URL=https://moosii-cms-backend-1.onrender.com
 ```
 
-Optional flags:
+Optional flags. All three features are ON by default; each line below turns one OFF, and
+only the literal `false` does so:
 
 ```
-EXPO_PUBLIC_DAILY_GAMES_ENABLED=true        # off unless the literal `true`; shows the Games tab
-EXPO_PUBLIC_TAKE_A_MOMENT_ENABLED=false     # off unless the literal `true`; stays off until its content is reviewed
-EXPO_PUBLIC_FREEFORM_UPDATES_ENABLED=false  # ON unless the literal `false`; this line turns free-text updates off
+EXPO_PUBLIC_DAILY_GAMES_ENABLED=false       # hides the Games tab (Sudoku, Word of the Day)
+EXPO_PUBLIC_TAKE_A_MOMENT_ENABLED=false     # hides the Moment tab (Take a Moment)
+EXPO_PUBLIC_FREEFORM_UPDATES_ENABLED=false  # removes "How are things going today?" from the path
 ```
+
+Word of the Day's seven words and the Take a Moment scripts are provisional and have not
+been clinically reviewed.
 
 Free-text updates ("How are things going today?" at the top of the path) are on by
 default. They call `POST /classify-update`, which can take over a minute when the backend
@@ -71,7 +75,9 @@ or custom scheme to register.
    The first time, Expo asks to install `@expo/ngrok`; say yes.
 
 The first request after the backend has been idle can take 20–30 seconds: the Render
-instance sleeps after about 15 minutes without traffic. The app waits for it.
+instance sleeps after about 15 minutes without traffic. The app waits for it, and says so:
+every wait between entering the sign-in code and the first screen shows "Getting things
+ready…", then after ten seconds "Still working. This can take up to a minute."
 
 **Sign-up is switched off on the onward Supabase project** ("Allow new users to sign up"
 is OFF), so only an email that already has an account there can sign in. A new address is

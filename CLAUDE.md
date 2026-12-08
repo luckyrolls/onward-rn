@@ -59,8 +59,28 @@ in one place):
   `ParentUpdate*` / `DistressView` names.
 - **The profile's "Financial situation" picker is hidden.** The `user.financials` column
   and `FINANCIAL_STATUS_OPTIONS` are left in place.
-- **Kept as built:** streaks, points, daily games, activities, lessons, the path. Take a
-  Moment stays flagged OFF.
+- **Kept as built:** streaks, points, activities, lessons, the path.
+- **Games and Take a Moment are ON** (Mark, 2026-12-08, for the demo). Like free-text
+  updates, each flag defaults on and only the literal `false` turns it off
+  (`src/config/featureFlags.ts`). The tab is labelled "Moment" because "Take a Moment" is
+  cut short on a small phone; the screen title is still "Take a Moment". Its scripts in
+  `src/content/moment/` are still marked pending clinician review.
+- **Word of the Day is deliberately mislabelled.** `src/content/word-puzzles.json` holds
+  seven provisional Onward words (Mark's wording, not reviewed) tagged `"domain": "moosii"`,
+  and `PUZZLE_DOMAIN` in `app.config.ts` is `'moosii'` to match, because the vendored games
+  code only accepts `moosii` and `financial` and drops anything else. When `moosii-games`
+  knows the `onward` domain and is synced here, change the constant and every entry's tag
+  together. `source_lesson_id` is a placeholder on every entry (the lessons table cannot be
+  read without a signed-in user) and is not shown. The word for a date is the entry at
+  (days since 1970-01-01) mod 7 in `puzzle_id` order, so renaming an id moves the rotation.
+  **Never edit `src/vendor/moosii-games/` here.**
+- **Waiting after sign-in.** The backend sleeps and can take 30 seconds or more to answer.
+  Every wait between entering the sign-in code and the first screen renders
+  `src/components/ui/WaitingView.tsx` ("Getting things ready…", then after 10 seconds
+  "Still working. This can take up to a minute."), and every failure there shows a message
+  with a retry. Do not add a bare `ActivityIndicator`, a `return null` or an empty-state
+  message on that path. `src/lib/mlpRecomputeStatus.ts` is how the home list tells an empty
+  path from one that is still being built.
 - **Sign-up is OFF on the onward Supabase project**, so only an existing account can sign
   in. That is a backend setting; do not work around it in the app.
 

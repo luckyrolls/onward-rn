@@ -1,5 +1,6 @@
 import { View, Text, Pressable, ActivityIndicator, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { WaitNote } from '@/components/ui/WaitingView';
 import { colors, typography, spacing, radius } from '@/theme';
 
 interface Props {
@@ -51,6 +52,8 @@ export default function OnboardingStep({
             <Text style={styles.buttonText}>{nextLabel}</Text>
           )}
         </Pressable>
+        {/* A save that takes more than a moment says so; a quick one shows nothing. */}
+        {loading && <WaitNote />}
       </ScrollView>
     </SafeAreaView>
   );
