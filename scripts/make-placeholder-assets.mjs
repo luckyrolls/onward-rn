@@ -1,5 +1,5 @@
 // Draws the PLACEHOLDER icon and splash for Onward: a ring with a small rising dot, in
-// the provisional palette. No dependencies — it writes PNGs with node's own zlib.
+// the app's palette. No dependencies — it writes PNGs with node's own zlib.
 //
 //   node scripts/make-placeholder-assets.mjs
 //
@@ -15,9 +15,10 @@ import { dirname, join } from 'node:path';
 
 const ASSETS = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets');
 
-const PRIMARY = [0x5e, 0x72, 0x88];
-const ACCENT = [0xc9, 0xa4, 0x5c];
-const CREAM = [0xf6, 0xf3, 0xee];
+// Teal and coral (Mark, 2026-12-08): primary ground, cream ring, coral dot.
+const PRIMARY = [0x0f, 0x5c, 0x63];
+const ACCENT = [0xe8, 0x73, 0x4a];
+const CREAM = [0xfb, 0xf7, 0xf0];
 
 // ---- PNG encoding (8-bit RGBA, no filtering) ------------------------------------
 

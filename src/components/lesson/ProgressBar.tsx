@@ -18,9 +18,9 @@ const styles = StyleSheet.create({
   track: {
     height: 3,
     flexDirection: 'row',
-    backgroundColor: colors.border,
+    backgroundColor: colors.tint,
   },
   fill: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.secondary,
   },
 });

@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
   dotActive: {
     width: DOT_ACTIVE_WIDTH,
     borderRadius: DOT_SIZE / 2,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.secondary,
   },
   dotDone: {
     backgroundColor: colors.borderStrong,

@@ -62,7 +62,7 @@ function Game({ date, difficulty, onBack }: { date: string; difficulty: SudokuDi
 }
 
 const s = StyleSheet.create({
-  // The header bar is purple, so the safe area above it is too, as on the lesson screen.
+  // The header bar is the primary colour, so the safe area above it is too, as on the lesson screen.
   screen: { flex: 1, backgroundColor: colors.primary },
   scroll: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl * 2 },

@@ -43,6 +43,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderStrong,
+    // The coral left edge (Mark, 2026-12-08). An edge only: the text sits on the surface.
+    borderLeftWidth: 4,
+    borderLeftColor: colors.highlight,
     borderRadius: radius.pill,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,

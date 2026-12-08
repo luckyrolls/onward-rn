@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   optionSelected: {
-    borderColor: colors.primary,
+    borderColor: colors.secondary,
     backgroundColor: colors.accentBackground,
   },
   optionText: {

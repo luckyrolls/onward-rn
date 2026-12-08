@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderLeftWidth: 4,
-    borderLeftColor: colors.primary,
+    borderLeftColor: colors.highlight, // coral edge: a mark, no text on it
     padding: spacing.lg,
     gap: spacing.md,
     shadowColor: '#000',
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     padding: 2,
   },
   dayOuterToday: {
-    borderColor: colors.primary,
+    borderColor: colors.highlight, // coral ring around today
   },
   circle: {
     width: CIRCLE_SIZE,
@@ -127,6 +127,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   dayLetterCompleted: {
-    color: '#FFFFFF',
+    color: colors.textOnDark, // on a primary-filled circle
   },
 });

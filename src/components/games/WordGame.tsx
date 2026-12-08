@@ -174,7 +174,7 @@ function Cell({ letter, mark, size }: { letter: string; mark?: LetterMark; size:
   );
 }
 
-// In place: a filled purple circle. Elsewhere: a red-orange ring. Absent: a muted, dashed cell with
+// In place: a filled primary-colour circle. Elsewhere: a red ring. Absent: a muted, dashed cell with
 // a dash. Each pairs a shape with its colour. No flip or other animation, so nothing moves.
 const keyStyle = StyleSheet.create({
   in_place: { backgroundColor: c.primary, borderColor: c.primary },

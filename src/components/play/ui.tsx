@@ -15,14 +15,14 @@ export const playColors = {
   ...colors,
   /** Grid lines and frames that need to read as structure. */
   line: palette.moosiiPurple,
-  hairline: 'rgba(94, 114, 136, 0.3)',
+  hairline: 'rgba(15, 92, 99, 0.3)',
   /** Selected cell; related cells; cells with the same digit. */
   selected: palette.paleBuddha,
   related: palette.neutral,
-  same: 'rgba(147, 165, 140, 0.35)',
+  same: 'rgba(47, 143, 131, 0.22)',
   /** Hints: primary-colour frames on a light wash of the same colour. */
   hint: palette.moosiiPurple,
-  hintWash: 'rgba(94, 114, 136, 0.16)',
+  hintWash: 'rgba(15, 92, 99, 0.12)',
   /** Conflicts and "doesn't fit": drawn as patterns in the attention colour, never as text colour. */
   attention: palette.redOrange,
   /** Number pad keys. */

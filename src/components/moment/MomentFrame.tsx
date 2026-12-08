@@ -29,16 +29,16 @@ export function MomentFrame({
 /** Take a Moment visuals, all from the app palette. Decorative only: no text sits on them. */
 export const momentColors = {
   bg: colors.background,
-  petalOuter: palette.lavender,
-  petalInner: palette.coralOrange,
-  petalCentre: palette.buddhaGold,
-  petalEdge: palette.moosiiPurple,
-  water: '#D5DDE4', // primary softened toward white
+  petalOuter: palette.paleBuddha,   // tint
+  petalInner: palette.lightBuddha,  // secondary
+  petalCentre: palette.buddhaGold,  // coral: a small mark at the centre
+  petalEdge: palette.moosiiPurple,  // primary
+  water: palette.paleBuddha,        // tint
   ring: 'rgba(255,255,255,0.95)',
-  ringShade: 'rgba(94,114,136,0.45)', // primary
-  leaf: palette.lightBuddha,
+  ringShade: 'rgba(15,92,99,0.45)', // primary
+  leaf: palette.lightBuddha,        // secondary
   leafEdge: palette.darkBuddha,
-  pondEdge: palette.lavender,
+  pondEdge: palette.mist,
 };
 
 const s = StyleSheet.create({

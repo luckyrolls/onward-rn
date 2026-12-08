@@ -1,4 +1,4 @@
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { Text, Pressable, StyleSheet } from 'react-native';
 import { colors, typography, spacing, radius } from '@/theme';
 
 interface Props {
@@ -38,8 +38,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   correct: {
-    borderColor: '#2E7D32',
-    backgroundColor: '#E8F5E9',
+    borderColor: colors.success,
+    backgroundColor: colors.successBackground,
   },
   incorrect: {
     borderColor: colors.error,

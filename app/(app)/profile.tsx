@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     backgroundColor: colors.surface,
   },
-  genderOptionSelected: { borderColor: colors.primary, backgroundColor: colors.accentBackground },
+  genderOptionSelected: { borderColor: colors.secondary, backgroundColor: colors.accentBackground },
   genderText: { ...typography.body, color: colors.textSecondary },
   genderTextSelected: { color: colors.textPrimary, fontWeight: '600' },
   errorText: { ...typography.caption, color: colors.error, textAlign: 'center' },

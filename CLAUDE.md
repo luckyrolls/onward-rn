@@ -33,11 +33,16 @@ in one place):
 
 - **Identity:** display name "Onward", scheme `onward` (`app.json`). Bundle id / Android
   package `com.mooseco.onward` is a **placeholder**, set in `app.config.ts`.
-- **Palette:** primary `#5E7288`, secondary `#93A58C`, accent `#C9A45C`, background
-  `#F6F3EE` — `src/theme/colors.ts`, which replaces the palette in §6. The palette key
-  names there are inherited and no longer describe the colours; do not rename them.
-  Body text uses a derived dark ink, because the four colours alone do not give enough
-  contrast for this audience, and the accent is decorative only.
+- **Palette: "teal and coral"** (Mark, 2026-12-08; it replaced slate/sage/gold): primary
+  `#0F5C63`, secondary `#2F8F83`, accent (coral) `#E8734A`, background `#FBF7F0`, surface
+  `#FFFFFF`, ink `#12303A`, ink-muted `#3F5A61`, tint `#D9ECE9` — all in
+  `src/theme/colors.ts`, which replaces the palette in §6. The palette key names there are
+  inherited and no longer describe the colours; do not rename them. Rules: white text on
+  primary only; **coral is decorative** (edges, rings, dots; never text, never under text;
+  use `colors.highlight`); secondary is for bars and outlines, not text; **no coral on the
+  distress or symptom screens** (`src/components/updates/`); a button that must stand out
+  is primary. The games' attention marks stay the error red, not coral, because they carry
+  meaning and coral is only 3.0:1 on white. Never hardcode a hex in a component.
 - **Artwork:** placeholders drawn by `scripts/make-placeholder-assets.mjs`. No Moosii
   artwork is left in `assets/`; the wordmark is text.
 - **Vocabulary:** "guide" (a lesson), "quick check" (a lesson's quiz), "Your path",

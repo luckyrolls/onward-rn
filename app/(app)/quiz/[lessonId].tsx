@@ -223,9 +223,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   feedbackCorrect: {
-    backgroundColor: '#E8F5E9',
+    backgroundColor: colors.successBackground,
     borderLeftWidth: 4,
-    borderLeftColor: '#2E7D32',
+    borderLeftColor: colors.success,
   },
   feedbackIncorrect: {
     backgroundColor: colors.errorBackground,

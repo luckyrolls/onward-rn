@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   genderOptionSelected: {
-    borderColor: colors.primary,
+    borderColor: colors.secondary,
     backgroundColor: colors.accentBackground,
   },
   genderText: {

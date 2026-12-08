@@ -195,7 +195,7 @@ const s = StyleSheet.create({
   related: { backgroundColor: c.related },
   same: { backgroundColor: c.same },
   selected: { backgroundColor: c.selected, borderWidth: 3, borderColor: c.line },
-  // Conflicts: a dashed red-orange frame and an underline, never colour alone.
+  // Conflicts: a dashed red frame and an underline, never colour alone.
   conflict: { borderStyle: 'dashed', borderWidth: 2, borderColor: c.attention },
   digit: { width: '100%', textAlign: 'center' },
   // Givens and entries differ by weight first, then colour.
@@ -203,7 +203,7 @@ const s = StyleSheet.create({
   entry: { fontWeight: '400', color: c.textSecondary },
   underlined: { textDecorationLine: 'underline', textDecorationStyle: 'solid', textDecorationColor: c.textPrimary },
   // Hints: the unit gets a wash and a dotted frame, reasons a solid frame and an underline, the
-  // target a ring, and an entry that doesn't fit a thick dotted red-orange frame.
+  // target a ring, and an entry that doesn't fit a thick dotted red frame.
   hintArea: { backgroundColor: c.hintWash },
   hintAreaFrame: { position: 'absolute', top: 2, left: 2, right: 2, bottom: 2, borderWidth: 2, borderStyle: 'dotted', borderColor: c.hint },
   hintReasonFrame: { position: 'absolute', top: 1, left: 1, right: 1, bottom: 1, borderWidth: 3, borderColor: c.hint },
