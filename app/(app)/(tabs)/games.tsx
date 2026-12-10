@@ -1,9 +1,10 @@
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { Grid3x3, WholeWord } from 'lucide-react-native';
-import { SUDOKU_DISPLAY_NAME, WORD_DISPLAY_NAME, toLocalDateString } from '@/vendor/moosii-games/core';
+import { Blocks, Grid3x3, WholeWord } from 'lucide-react-native';
+import { MOSAIC_DISPLAY_NAME, SUDOKU_DISPLAY_NAME, WORD_DISPLAY_NAME, toLocalDateString } from '@/vendor/moosii-games/core';
 import { PlayCard, PlayTabHeader, playText } from '@/components/play/ui';
+import { mosaicDifficultiesFor } from '@/lib/mosaicPuzzles';
 import { sudokuDifficultiesFor } from '@/lib/sudokuPuzzles';
 import { wordPuzzleFor } from '@/lib/wordPuzzles';
 import { colors, spacing } from '@/theme';
@@ -13,6 +14,7 @@ export default function Games() {
   const today = toLocalDateString(new Date());
   const hasSudoku = sudokuDifficultiesFor(today).length > 0;
   const hasWord = wordPuzzleFor(today) !== null;
+  const hasMosaic = mosaicDifficultiesFor(today).length > 0;
 
   return (
     <SafeAreaView style={s.screen} edges={['top']}>
@@ -30,6 +32,12 @@ export default function Games() {
           title={WORD_DISPLAY_NAME}
           description={hasWord ? 'Guess today’s word. Take as many tries as you like.' : 'There’s no word today. Please check back tomorrow.'}
           onPress={() => router.push({ pathname: '/games/word', params: { date: today } })}
+        />
+        <PlayCard
+          icon={<Blocks color={colors.primary} size={28} strokeWidth={1.5} />}
+          title={MOSAIC_DISPLAY_NAME}
+          description={hasMosaic ? 'Fit the tiles to show today’s picture.' : 'New puzzles are on the way. Please update the app.'}
+          onPress={() => router.push({ pathname: '/games/mosaic', params: { date: today } })}
         />
       </ScrollView>
     </SafeAreaView>

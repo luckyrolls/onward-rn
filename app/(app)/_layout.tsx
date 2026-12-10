@@ -33,6 +33,7 @@ export default function AppLayout() {
       <Stack.Screen name="questionnaire/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="games/sudoku" options={{ headerShown: false }} />
       <Stack.Screen name="games/word" options={{ headerShown: false }} />
+      <Stack.Screen name="games/mosaic" options={{ headerShown: false }} />
       <Stack.Screen name="moment/[activity]" options={{ headerShown: false }} />
     </Stack>
   );

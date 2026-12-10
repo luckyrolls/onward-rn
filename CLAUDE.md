@@ -79,6 +79,17 @@ in one place):
   read without a signed-in user) and is not shown. The word for a date is the entry at
   (days since 1970-01-01) mod 7 in `puzzle_id` order, so renaming an id moves the rotation.
   **Never edit `src/vendor/moosii-games/` here.**
+- **Mosaic is the third Games entry** (Mark, 2026-12-09; built on branch `mosaic`). The
+  vendored games code is at moosii-games `f5e14db`. `app/(app)/games/mosaic.tsx` opens
+  straight on today's medium puzzle; the header's Options offers "Make it harder" and "Make
+  it easier" (the engine's wording and `mosaicLevelChoices`). Puzzles are bundled in
+  `src/content/mosaic-puzzles.json`, 2026-12-09 to 2027-03-08, three levels a day, made by
+  the games repo's generator; **the app never generates one**. No points and no stored
+  completion: `useMosaicGame` is given no `onComplete`. The five design colours are in
+  `src/lib/mosaicColours.ts`, a ladder of lightness blended from the palette, because the
+  engine requires slots that touch to differ in tone by 11 or more; tiles are told apart by
+  their ink outline, never by colour. After regenerating puzzles, syncing the games code or
+  changing those colours, run `npx --yes tsx scripts/check-mosaic.ts`.
 - **Waiting after sign-in.** The backend sleeps and can take 30 seconds or more to answer.
   Every wait between entering the sign-in code and the first screen renders
   `src/components/ui/WaitingView.tsx` ("Getting things ready…", then after 10 seconds
