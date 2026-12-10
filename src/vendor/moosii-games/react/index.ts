@@ -5,3 +5,4 @@ export * from './useRipples';
 export * from './useGrounding';
 export * from './useJigsawGame';
 export * from './useSudokuGame';
+export * from './useMosaicGame';

@@ -11,3 +11,4 @@ export * from './date';
 export * from './moment';
 export * from './jigsaw';
 export * from './sudoku';
+export * from './mosaic';
